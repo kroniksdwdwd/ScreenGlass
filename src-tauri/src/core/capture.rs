@@ -45,20 +45,9 @@ pub struct CaptureOutcome {
 }
 
 /// Capture the whole desktop. `xcap` is blocking, so the work is moved to a
-/// blocking worker when called from an async context.
+/// blocking worker when called from an async context. On Wayland `xcap` talks
+/// to GNOME Shell, the XDG Desktop Portal or wlroots itself.
 pub async fn capture_virtual_desktop_async() -> Result<CaptureOutcome, CaptureError> {
-    #[cfg(target_os = "linux")]
-    {
-        if platform::linux::prefers_portal() {
-            match platform::linux::capture_portal().await {
-                Ok(outcome) => return Ok(outcome),
-                Err(err) => {
-                    log::warn!("portal capture failed, falling back to X11/xcap: {err}");
-                }
-            }
-        }
-    }
-
     tauri::async_runtime::spawn_blocking(capture_virtual_desktop)
         .await
         .map_err(|e| CaptureError::Backend(format!("capture task failed: {e}")))?

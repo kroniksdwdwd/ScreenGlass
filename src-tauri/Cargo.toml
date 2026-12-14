@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "screenglass"
 version = "0.1.0"
 description = "Fast cross-platform screenshot, OCR and translation desktop application"
@@ -49,9 +49,6 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Dwm",
 ] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-ashpd = { version = "0.14", default-features = false, features = ["tokio", "screenshot"] }
-zbus = { version = "6", default-features = false, features = ["tokio"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"

@@ -1,4 +1,4 @@
-//! Linux backend.
+﻿//! Linux backend.
 //!
 //! * X11: capture through `xcap` (XCB + RandR), global hotkeys through the
 //!   X11 key grab used by `tauri-plugin-global-shortcut`.
@@ -10,12 +10,10 @@
 
 use std::path::PathBuf;
 use std::process::Command;
-use std::time::Duration;
 
 use image::RgbaImage;
 
 use super::{PermissionStatus, PlatformOcr, SessionDetails};
-use crate::core::capture::{CaptureOutcome, MonitorGeometry};
 use crate::core::ocr::OcrError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -125,12 +123,8 @@ pub fn detect_session() -> DetectedSession {
     }
 }
 
-/// On Wayland the compositor only shares pixels through the portal.
-pub fn prefers_portal() -> bool {
-    let session = detect_session();
-    matches!(session.kind, SessionKind::Wayland | SessionKind::XWayland) && session.portal_available
-}
-
+/// On Wayland the compositor only shares pixels through the portal; `xcap`
+/// performs that handshake internally, so no local portal code is needed.
 pub fn session_details() -> SessionDetails {
     let session = detect_session();
     let note = match session.kind {
@@ -451,75 +445,6 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         engine: "Tesseract OCR".to_string(),
         language,
         lines,
-    })
-}
-
-// ------------------------------------------------------------ portal capture
-
-/// Capture through `org.freedesktop.portal.Screenshot`.
-///
-/// The portal shows its own permission dialog (GNOME/KDE) or captures silently
-/// when the user already granted access. Cancellation is reported as a normal
-/// `Err`, never as a panic.
-pub async fn capture_portal() -> Result<CaptureOutcome, String> {
-    use ashpd::desktop::screenshot::Screenshot;
-
-    let started = std::time::Instant::now();
-    let send = tokio::time::timeout(
-        Duration::from_secs(120),
-        Screenshot::request().interactive(false).modal(true).send(),
-    )
-    .await
-    .map_err(|_| "The portal did not respond within 120 seconds".to_string())?;
-
-    let request = send.map_err(|e| {
-        format!(
-            "Could not call the XDG Desktop Portal: {e}. Check that xdg-desktop-portal and its backend are running."
-        )
-    })?;
-
-    let response = request.response().map_err(|e| match e {
-        ashpd::Error::Response(ashpd::desktop::ResponseError::Cancelled) => {
-            "The user cancelled the capture in the portal dialog".to_string()
-        }
-        other => format!("The portal returned an error: {other}"),
-    })?;
-
-    let uri = response.uri();
-    let path = uri
-        .to_file_path()
-        .map_err(|_| format!("The portal returned an unexpected URI: {uri}"))?;
-    let image = image::open(&path)
-        .map_err(|e| {
-            format!(
-                "Could not open the portal screenshot {}: {e}",
-                path.display()
-            )
-        })?
-        .to_rgba8();
-    let _ = std::fs::remove_file(&path);
-
-    let (width, height) = image.dimensions();
-    let monitors = vec![MonitorGeometry {
-        id: 0,
-        name: "Portal screenshot".to_string(),
-        x: 0,
-        y: 0,
-        width,
-        height,
-        scale_factor: 1.0,
-        primary: true,
-    }];
-
-    Ok(CaptureOutcome {
-        image,
-        monitors,
-        origin_x: 0,
-        origin_y: 0,
-        width,
-        height,
-        backend: "XDG Desktop Portal Screenshot".to_string(),
-        capture_ms: started.elapsed().as_millis(),
     })
 }
 
