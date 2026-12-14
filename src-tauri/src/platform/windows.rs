@@ -61,7 +61,7 @@ pub fn hotkey_support() -> (bool, String) {
 pub fn extra_notes() -> Vec<String> {
     vec![
         "Screen capture on Windows needs no extra permissions.".to_string(),
-        "If the app runs as administrator, normal processes cannot send it hotkeys вЂ” run ScreenGlass with the same privileges.".to_string(),
+        "If the app runs as administrator, normal processes cannot send it hotkeys — run ScreenGlass with the same privileges.".to_string(),
     ]
 }
 
@@ -254,7 +254,7 @@ fn create_engine(lang: Option<&str>) -> Result<(OcrEngine, String), OcrError> {
     }
     let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(|e| {
         OcrError::Unavailable(format!(
-            "No OCR language pack is installed on this Windows system ({}). Add a language in Settings в†’ Time & language.",
+            "No OCR language pack is installed on this Windows system ({}). Add a language in Settings → Time & language.",
             e.message()
         ))
     })?;

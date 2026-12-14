@@ -8,6 +8,10 @@ All notable changes to ScreenGlass are documented here. The format follows
 
 ### Added
 
+- **Translation service setting.** Pick the engine in the panel: Google Translate or MyMemory
+  need no key, DeepL and Yandex accept a free API key that stays in the local `settings.json`.
+  Google now falls back to a second endpoint instead of failing with HTTP 429, and the app
+  reports “rate-limited” instead of a generic error.
 - In-place, line-by-line translation: every recognised line is translated on its own and
   painted over the original words on a blurred glass plate, Google-Translate style, with the
   font auto-fitted to the line. The side panel still keeps the original and the translation.

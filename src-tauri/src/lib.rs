@@ -126,6 +126,7 @@ pub fn run() {
             commands::update_settings,
             commands::set_hotkey,
             commands::set_translation_language,
+            commands::set_translation_provider,
             commands::set_autostart,
             commands::get_environment,
             commands::save_directory,

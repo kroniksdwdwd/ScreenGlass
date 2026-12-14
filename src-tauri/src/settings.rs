@@ -13,6 +13,10 @@ pub struct Settings {
     pub hotkey: String,
     /// Google Translate target language code.
     pub translate_target: String,
+    /// Translation provider: `google`, `mymemory`, `deepl` or `yandex`.
+    pub translate_provider: String,
+    /// API key for providers that need one (DeepL, Yandex). Stored locally only.
+    pub translate_api_key: String,
     /// Preferred OCR language (`auto` lets the OS decide).
     pub ocr_language: String,
     /// Launch ScreenGlass when the user signs in.
@@ -36,6 +40,8 @@ impl Default for Settings {
         Self {
             hotkey: DEFAULT_HOTKEY.to_string(),
             translate_target: "ru".to_string(),
+            translate_provider: "google".to_string(),
+            translate_api_key: String::new(),
             ocr_language: "auto".to_string(),
             autostart: false,
             copy_after_save: false,
@@ -65,6 +71,12 @@ impl Settings {
         if self.ocr_language.trim().is_empty() {
             self.ocr_language = "auto".to_string();
         }
+        let provider = self.translate_provider.trim().to_lowercase();
+        self.translate_provider = match provider.as_str() {
+            "google" | "mymemory" | "deepl" | "yandex" => provider,
+            _ => "google".to_string(),
+        };
+        self.translate_api_key = self.translate_api_key.trim().to_string();
     }
 }
 

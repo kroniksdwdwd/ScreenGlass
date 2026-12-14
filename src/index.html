@@ -60,6 +60,13 @@
           <svg class="hint chev" viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
 
+        <button class="row" data-view="service">
+          <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M7.5 18h9a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 7.2 9.3 3.6 3.6 0 0 0 7.5 18Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 14.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>Translation service</span>
+          <span class="hint" id="provider-hint">Google</span>
+          <svg class="hint chev" viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+
         <button class="row" id="action-autostart">
           <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M12 3v8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M6.8 6.4a8 8 0 1 0 10.4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           <span>Launch at login</span>
@@ -75,7 +82,7 @@
       </button>
 
       <footer class="footer">
-        <span id="footer-version">ScreenGlass 0.1.0</span>
+        <span id="footer-version">ScreenGlass 0.1.1</span>
         <span class="footer-dot"></span>
         <span id="footer-platform">&mdash;</span>
       </footer>
@@ -215,6 +222,35 @@
       </header>
       <div class="scroll">
         <div class="lang-list" id="lang-list"></div>
+      </div>
+    </section>
+
+    <!-- ========================= SERVICE VIEW =========================== -->
+    <section class="view hidden" id="view-service">
+      <header class="header sub" data-tauri-drag-region>
+        <button class="back" data-view="tray" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="m14 6-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </button>
+        <div class="titles" data-tauri-drag-region><h1 class="title" data-tauri-drag-region>Translation service</h1><p class="subtitle" data-tauri-drag-region>Which engine translates your text</p></div>
+      </header>
+      <div class="scroll">
+        <div class="lang-list" id="provider-list"></div>
+
+        <div class="section hidden" id="provider-key-section">
+          <p class="section-title">API key</p>
+          <div class="card">
+            <label class="field column">
+              <span id="provider-key-label">API key</span>
+              <input id="provider-key" type="password" placeholder="Paste your API key" autocomplete="off" spellcheck="false" />
+            </label>
+            <p class="note" id="provider-key-note">Stored locally in settings.json and sent only to the selected service.</p>
+          </div>
+          <div class="row-actions">
+            <button class="btn" id="btn-provider-save">Save key</button>
+          </div>
+        </div>
+
+        <p class="note center" id="provider-note">Google and MyMemory work without an API key.</p>
       </div>
     </section>
   </main>

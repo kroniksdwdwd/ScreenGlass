@@ -27,18 +27,18 @@
 
   <br /><br />
 
-  <sub>Free to use В· Open source В· No telemetry В· Windows 10/11 В· macOS В· Linux</sub>
+  <sub>Free to use · Open source · No telemetry · Windows 10/11 · macOS · Linux</sub>
 </div>
 
 ---
 
 ScreenGlass is a small native capture tool for people who live in screenshots: press `Alt + Q`,
-drag a region, and everything you need is already there вЂ” annotation tools, OCR of the selected
+drag a region, and everything you need is already there — annotation tools, OCR of the selected
 area, and a translation painted over the original text like Google Translate does for images.
 
 The same frontend (HTML5 / CSS3 / vanilla JS / Canvas / SVG) runs everywhere; capture, OCR and file
 handling are native Rust backends behind one identical Tauri command surface per platform.
-Screenshots never leave your machine вЂ” OCR is local, and translation uploads only the recognised
+Screenshots never leave your machine — OCR is local, and translation uploads only the recognised
 text.
 
 ![ScreenGlass panel](docs/screenshots/panel.png)
@@ -53,16 +53,18 @@ text.
 - **Full-screen transparent overlay** with region selection, resizable handles and keyboard nudging.
 - **Annotations**: pen, arrow, text, five colours, adjustable stroke width, undo/redo.
 - **Blur** sensitive parts before saving or sharing.
-- **OCR** of the selected region вЂ” Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
+- **OCR** of the selected region — Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
   Runs locally; the screenshot is never uploaded.
-- **Translation in place** вЂ” each recognised line is translated separately and drawn over the line
+- **Translation in place** — each recognised line is translated separately and drawn over the line
   it came from on a translucent blurred plate, while the side panel keeps the original.
-- **13 target languages**, names always written in their own language (English, Р СѓСЃСЃРєРёР№,
-  РЈРєСЂР°С—РЅСЃСЊРєР°, Deutsch, FranГ§ais, EspaГ±ol, Italiano, PortuguГЄs, Polski, TГјrkГ§e, дё­ж–‡, ж—Ґжњ¬иЄћ, н•њкµ­м–ґ).
+- **Translation services**: Google Translate and MyMemory work out of the box; DeepL and Yandex
+  take a free API key, stored only on your machine.
+- **13 target languages**, names always written in their own language (English, Русский,
+  Українська, Deutsch, Français, Español, Italiano, Português, Polski, Türkçe, 中文, 日本語, 한국어).
 - **Copy** the annotated image, the recognised text or its translation to the clipboard.
 - **Save** as PNG/JPEG into `Pictures/ScreenGlass`, optionally with a beautified glass frame.
 - **Glass tray panel**: capture, settings, hotkey, translation language, autostart, quit. Drag it by
-  the header, hide it with the вЂњвЂ”вЂќ button, real transparent corners.
+  the header, hide it with the “—” button, real transparent corners.
 - **Autostart at login** implemented natively on all three platforms (no shell wrappers).
 - Single shared UI, identical on Windows, macOS and Linux.
 
@@ -71,7 +73,7 @@ text.
 | Platform | Artifact |
 | --- | --- |
 | Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.1-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
-| macOS 10.15+ | `1-macOS-arm64-вЂ¦` / `1-macOS-x86_64-вЂ¦` вЂ” `.dmg`, `.zip`, `Portable.tar.gz` |
+| macOS 10.15+ | `1-macOS-arm64-…` / `1-macOS-x86_64-…` — `.dmg`, `.zip`, `Portable.tar.gz` |
 | Linux x64 | `2-Linux-x64-ScreenGlass-0.1.1.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
@@ -105,7 +107,7 @@ The app icon is generated from the corner-bracket mark by `qa/scripts/make-icon.
 | Area | Windows | macOS | Linux (X11) | Linux (Wayland) |
 | --- | --- | --- | --- | --- |
 | Capture | DXGI Desktop Duplication (`xcap`) | ScreenCaptureKit (`xcap`) | XCB/RandR (`xcap`) | XDG Desktop Portal + PipeWire |
-| Global hotkey | `RegisterHotKey` | Carbon `RegisterEventHotKey` | X11 key grab | Not available вЂ” bind `screenglass --capture` |
+| Global hotkey | `RegisterHotKey` | Carbon `RegisterEventHotKey` | X11 key grab | Not available — bind `screenglass --capture` |
 | OCR | Windows.Media.Ocr | Apple Vision | Tesseract | Tesseract |
 | Autostart | `HKCU\...\Run` | LaunchAgent | `~/.config/autostart` | `~/.config/autostart` |
 
@@ -128,14 +130,15 @@ A second launch forwards its arguments to the running instance.
 
 ## Privacy
 
-OCR runs locally on your machine. Translation sends *only the recognised text* of the selected region to
-`translate.googleapis.com`; the screenshot itself is never uploaded. Settings are stored in the Tauri
+OCR runs locally on your machine. Translation sends *only the recognised text* of the selected region
+to the service you picked in the panel (Google by default, or MyMemory / DeepL / Yandex); the
+screenshot itself is never uploaded. Settings, including an optional API key, are stored in the Tauri
 config directory, screenshots in `Pictures/ScreenGlass`.
 
 ## Status
 
 Windows is tested on real hardware (Windows 11 25H2). macOS and Linux builds are compiled and tested in
-CI on every push, but have not been smoke-tested on real hardware yet вЂ” reports are welcome in Issues.
+CI on every push, but have not been smoke-tested on real hardware yet — reports are welcome in Issues.
 macOS builds are unsigned; Windows SmartScreen and Gatekeeper will ask for confirmation.
 
 ## QA
@@ -145,5 +148,5 @@ Measured results, screenshots and known issues live in [qa/TEST_REPORT.md](qa/TE
 
 ## License
 
-MIT вЂ” see [LICENSE](LICENSE). Bundled pixel fonts (Pixelify Sans, Silkscreen) are licensed under the
+MIT — see [LICENSE](LICENSE). Bundled pixel fonts (Pixelify Sans, Silkscreen) are licensed under the
 SIL Open Font License 1.1; their licenses are in `src/assets/fonts/`.

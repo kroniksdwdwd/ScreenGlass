@@ -19,6 +19,15 @@
     ["ko", "한국어"],
   ];
 
+  // Translation backends. Google and MyMemory are keyless; DeepL and Yandex
+  // need a free API key, which is stored locally and sent only to that service.
+  const PROVIDERS = [
+    ["google", "Google Translate", "Free, no API key. A second Google endpoint is used if the first is rate-limited."],
+    ["mymemory", "MyMemory", "Free, no API key. Anonymous use allows about 5,000 characters a day."],
+    ["deepl", "DeepL", "Free tier: create a DeepL API key (it ends with :fx) and paste it below."],
+    ["yandex", "Yandex Translate", "Free tier: create a Yandex Translate API key and paste it below."],
+  ];
+
   const $ = (id) => document.getElementById(id);
   const state = { settings: null, app: null, env: null, candidate: null, recording: false };
 
@@ -29,6 +38,7 @@
     });
     if (name === "settings") refreshEnvironment();
     if (name === "language") renderLanguages();
+    if (name === "service") renderProviders();
     if (name === "tray") loadSettings();
   }
 
@@ -98,6 +108,7 @@
     $("hotkey-hint").textContent = hotkey;
     $("settings-hotkey").textContent = hotkey;
     $("language-hint").textContent = languageLabel(settings.translate_target);
+    if ($("provider-hint")) $("provider-hint").textContent = providerLabel(settings.translate_provider);
     setSwitch($("autostart-switch"), settings.autostart);
     setSwitch($("switch-autostart"), settings.autostart);
     setSwitch($("switch-beautify"), settings.beautify);
@@ -383,6 +394,80 @@
         }
       });
       list.appendChild(item);
+    });
+  }
+
+  // ---------------------------------------------------------------- service
+  function providerLabel(code) {
+    const found = PROVIDERS.find(([c]) => c === String(code).toLowerCase());
+    return found ? found[1] : "Google Translate";
+  }
+
+  function providerNeedsKey(code) {
+    const name = String(code).toLowerCase();
+    return name === "deepl" || name === "yandex";
+  }
+
+  function renderProviders() {
+    const list = $("provider-list");
+    if (!list) return;
+    list.innerHTML = "";
+    const active = state.settings ? String(state.settings.translate_provider || "google") : "google";
+    PROVIDERS.forEach(([code, label]) => {
+      const item = document.createElement("button");
+      item.className = "lang-item" + (code === active.toLowerCase() ? " active" : "");
+      item.innerHTML = `
+        <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none">
+          <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>${label}</span><span class="code">${providerNeedsKey(code) ? "key" : "free"}</span>`;
+      item.addEventListener("click", async () => {
+        try {
+          const saved = await invoke("set_translation_provider", { provider: code });
+          state.settings = saved;
+          applySettings(saved, state.app);
+          renderProviders();
+          toast("Translation service: " + label, "ok");
+        } catch (err) {
+          toast(String(err), "err");
+        }
+      });
+      list.appendChild(item);
+    });
+
+    const needsKey = providerNeedsKey(active);
+    $("provider-key-section").classList.toggle("hidden", !needsKey);
+    if (needsKey) {
+      $("provider-key-label").textContent = providerLabel(active) + " API key";
+      const input = $("provider-key");
+      input.value = (state.settings && state.settings.translate_api_key) || "";
+      input.placeholder =
+        active.toLowerCase() === "deepl"
+          ? "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx"
+          : "Paste your API key";
+    }
+    const entry = PROVIDERS.find(([c]) => c === active.toLowerCase());
+    $("provider-note").textContent = entry ? entry[2] : "";
+  }
+
+  const providerSaveButton = $("btn-provider-save");
+  if (providerSaveButton) {
+    providerSaveButton.addEventListener("click", async () => {
+      const provider = state.settings ? state.settings.translate_provider || "google" : "google";
+      const apiKey = $("provider-key").value.trim();
+      if (!apiKey) {
+        toast("Paste an API key first", "err");
+        return;
+      }
+      try {
+        const saved = await invoke("set_translation_provider", { provider, apiKey });
+        state.settings = saved;
+        applySettings(saved, state.app);
+        renderProviders();
+        toast("API key saved", "ok");
+      } catch (err) {
+        toast(String(err), "err");
+      }
     });
   }
 

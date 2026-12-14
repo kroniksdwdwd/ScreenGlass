@@ -114,9 +114,33 @@ pub fn set_translation_language(
         settings.normalize();
         settings.clone()
     };
+    state.translation_cache.lock().unwrap().clear();
     crate::settings::save(&app, &snapshot)?;
     let _ = app.emit("settings-changed", &snapshot);
     tray::rebuild(&app);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn set_translation_provider(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    provider: String,
+    api_key: Option<String>,
+) -> Result<Settings, String> {
+    let snapshot = {
+        let mut settings = state.settings.lock().unwrap();
+        settings.translate_provider = provider;
+        if let Some(key) = api_key {
+            settings.translate_api_key = key;
+        }
+        settings.normalize();
+        settings.clone()
+    };
+    // Cached translations belong to the previous provider.
+    state.translation_cache.lock().unwrap().clear();
+    crate::settings::save(&app, &snapshot)?;
+    let _ = app.emit("settings-changed", &snapshot);
     Ok(snapshot)
 }
 
@@ -372,9 +396,15 @@ pub async fn translate_text(
         }
     }
 
-    let output = translation::translate(&cleaned, &target)
-        .await
-        .map_err(|e| e.to_string())?;
+    let provider = translation::Provider::from_name(&settings.translate_provider);
+    let output = translation::translate_with(
+        provider,
+        &settings.translate_api_key,
+        &cleaned,
+        &target,
+    )
+    .await
+    .map_err(|e| e.to_string())?;
 
     {
         let mut cache = state.translation_cache.lock().unwrap();
@@ -392,6 +422,7 @@ pub struct LinesTranslation {
     pub text: String,
     pub source_language: String,
     pub target_language: String,
+    pub provider: String,
     pub duration_ms: u128,
 }
 
@@ -408,44 +439,48 @@ pub async fn translate_lines(
     if lines.iter().all(|line| line.trim().is_empty()) {
         return Err("Nothing to translate".to_string());
     }
+    let provider = translation::Provider::from_name(&settings.translate_provider);
     let started = std::time::Instant::now();
-    let mut translated: Vec<String> = Vec::with_capacity(lines.len());
-    let mut detected = String::from("auto");
+    let mut translated = vec![String::new(); lines.len()];
+    let mut pending: Vec<(usize, String)> = Vec::new();
 
-    for line in &lines {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            translated.push(String::new());
-            continue;
-        }
-        let cached = {
-            let cache = state.translation_cache.lock().unwrap();
-            cache
+    {
+        let cache = state.translation_cache.lock().unwrap();
+        for (index, line) in lines.iter().enumerate() {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            match cache
                 .iter()
                 .find(|((lang, src), _)| lang == &target && src == trimmed)
-                .map(|(_, value)| value.clone())
-        };
-        if let Some(value) = cached {
-            translated.push(value);
-            continue;
-        }
-        let output = translation::translate(trimmed, &target)
-            .await
-            .map_err(|e| e.to_string())?;
-        if detected == "auto"
-            && !output.source_language.is_empty()
-            && output.source_language != "auto"
-        {
-            detected = output.source_language.clone();
-        }
-        {
-            let mut cache = state.translation_cache.lock().unwrap();
-            cache.push(((target.clone(), trimmed.to_string()), output.text.clone()));
-            if cache.len() > 128 {
-                cache.remove(0);
+            {
+                Some((_, value)) => translated[index] = value.clone(),
+                None => pending.push((index, trimmed.to_string())),
             }
         }
-        translated.push(output.text);
+    }
+
+    let mut detected = String::from("auto");
+    if !pending.is_empty() {
+        let texts: Vec<String> = pending.iter().map(|(_, text)| text.clone()).collect();
+        let (values, source) = translation::translate_many_with(
+            provider,
+            &settings.translate_api_key,
+            &texts,
+            &target,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        detected = source;
+        let mut cache = state.translation_cache.lock().unwrap();
+        for ((index, source), value) in pending.iter().zip(values) {
+            translated[*index] = value.clone();
+            cache.push(((target.clone(), source.clone()), value));
+        }
+        while cache.len() > 128 {
+            cache.remove(0);
+        }
     }
 
     if translated.iter().all(|line| line.is_empty()) {
@@ -456,6 +491,7 @@ pub async fn translate_lines(
         lines: translated,
         source_language: detected,
         target_language: target,
+        provider: provider.name().to_string(),
         duration_ms: started.elapsed().as_millis(),
     })
 }
