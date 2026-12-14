@@ -10,7 +10,11 @@ the final crop is encoded, recognised and saved in Rust.
 [![Code quality](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/code-quality.yml/badge.svg)](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/code-quality.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![ScreenGlass panel](qa/screenshots/application/panel-tray.png)
+![ScreenGlass panel](docs/screenshots/panel.png)
+
+| Selection overlay | OCR + in-place translation |
+| --- | --- |
+| ![Selection overlay](docs/screenshots/overlay.png) | ![OCR and translation](docs/screenshots/translation.png) |
 
 ## Features
 

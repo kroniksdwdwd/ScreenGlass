@@ -1,4 +1,4 @@
-//! Windows backend: DXGI desktop duplication (through `xcap`), Windows.Media.Ocr
+﻿//! Windows backend: DXGI desktop duplication (through `xcap`), Windows.Media.Ocr
 //! for text recognition, registry Run key for autostart.
 
 use std::process::Command;
@@ -61,7 +61,7 @@ pub fn hotkey_support() -> (bool, String) {
 pub fn extra_notes() -> Vec<String> {
     vec![
         "Screen capture on Windows needs no extra permissions.".to_string(),
-        "If the app runs as administrator, normal processes cannot send it hotkeys — run ScreenGlass with the same privileges.".to_string(),
+        "If the app runs as administrator, normal processes cannot send it hotkeys вЂ” run ScreenGlass with the same privileges.".to_string(),
     ]
 }
 
@@ -147,7 +147,11 @@ fn hide_console(command: &mut Command) {
 
 pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr, OcrError> {
     // The OCR engine has a maximum input size; keep large captures sane.
+    let source_w = img.width() as f32;
+    let source_h = img.height() as f32;
     let img = crate::core::drawing::resize_max(img, 4000, 4000);
+    let scale_x = source_w / img.width() as f32;
+    let scale_y = source_h / img.height() as f32;
     let (width, height) = (img.width() as i32, img.height() as i32);
     if width < 2 || height < 2 {
         return Err(OcrError::Empty);
@@ -185,16 +189,54 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
             .map(|value| value.to_string())
             .unwrap_or_default();
 
-        let lines = result
-            .Lines()
-            .map(|collection| collection.Size().unwrap_or(0) as usize)
-            .unwrap_or(0);
+        let mut regions = Vec::new();
+        let mut lines = 0usize;
+        if let Ok(collection) = result.Lines() {
+            let count = collection.Size().unwrap_or(0);
+            lines = count as usize;
+            for index in 0..count {
+                let Ok(line) = collection.GetAt(index) else {
+                    continue;
+                };
+                let line_text = line
+                    .Text()
+                    .map(|value| value.to_string())
+                    .unwrap_or_default();
+                let mut min_x = f32::MAX;
+                let mut min_y = f32::MAX;
+                let mut max_x = f32::MIN;
+                let mut max_y = f32::MIN;
+                if let Ok(words) = line.Words() {
+                    for word_index in 0..words.Size().unwrap_or(0) {
+                        let Ok(word) = words.GetAt(word_index) else {
+                            continue;
+                        };
+                        if let Ok(rect) = word.BoundingRect() {
+                            min_x = min_x.min(rect.X);
+                            min_y = min_y.min(rect.Y);
+                            max_x = max_x.max(rect.X + rect.Width);
+                            max_y = max_y.max(rect.Y + rect.Height);
+                        }
+                    }
+                }
+                if !line_text.trim().is_empty() && max_x > min_x && max_y > min_y {
+                    regions.push(crate::platform::OcrRegion {
+                        text: line_text.trim().to_string(),
+                        x: min_x * scale_x,
+                        y: min_y * scale_y,
+                        width: (max_x - min_x) * scale_x,
+                        height: (max_y - min_y) * scale_y,
+                    });
+                }
+            }
+        }
 
         Ok(PlatformOcr {
             text,
             engine: "Windows.Media.Ocr".to_string(),
             language,
             lines,
+            regions,
         })
     }
 }
@@ -212,7 +254,7 @@ fn create_engine(lang: Option<&str>) -> Result<(OcrEngine, String), OcrError> {
     }
     let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(|e| {
         OcrError::Unavailable(format!(
-            "No OCR language pack is installed on this Windows system ({}). Add a language in Settings → Time & language.",
+            "No OCR language pack is installed on this Windows system ({}). Add a language in Settings в†’ Time & language.",
             e.message()
         ))
     })?;

@@ -427,6 +427,7 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         .arg("stdout")
         .arg("-l")
         .arg(&language)
+        .arg("tsv")
         .output()
         .map_err(|e| OcrError::Failed(format!("Could not start tesseract: {e}")))?;
 
@@ -438,13 +439,104 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         ));
     }
 
-    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let lines = text.lines().filter(|l| !l.trim().is_empty()).count();
+    // TSV output carries a bounding box for every word. Words that share a
+    // block/paragraph/line key are grouped back into one line so the overlay can
+    // put each translated line exactly over the original one.
+    let mut text_lines: Vec<String> = Vec::new();
+    let mut regions: Vec<crate::platform::OcrRegion> = Vec::new();
+    let mut key: Option<(u32, u32, u32)> = None;
+    let mut words: Vec<String> = Vec::new();
+    let mut min_x = f32::MAX;
+    let mut min_y = f32::MAX;
+    let mut max_x = f32::MIN;
+    let mut max_y = f32::MIN;
+
+    fn flush_line(
+        words: &mut Vec<String>,
+        min_x: &mut f32,
+        min_y: &mut f32,
+        max_x: &mut f32,
+        max_y: &mut f32,
+        text_lines: &mut Vec<String>,
+        regions: &mut Vec<crate::platform::OcrRegion>,
+    ) {
+        if !words.is_empty() && *max_x > *min_x && *max_y > *min_y {
+            let text = words.join(" ");
+            text_lines.push(text.clone());
+            regions.push(crate::platform::OcrRegion {
+                text,
+                x: *min_x,
+                y: *min_y,
+                width: *max_x - *min_x,
+                height: *max_y - *min_y,
+            });
+        }
+        words.clear();
+        *min_x = f32::MAX;
+        *min_y = f32::MAX;
+        *max_x = f32::MIN;
+        *max_y = f32::MIN;
+    }
+
+    let raw = String::from_utf8_lossy(&output.stdout);
+    for row in raw.lines().skip(1) {
+        let cols: Vec<&str> = row.split('\t').collect();
+        if cols.len() < 12 {
+            continue;
+        }
+        // Only word level (5) rows have a usable box and text.
+        if cols[0].parse::<u32>().unwrap_or(0) != 5 {
+            continue;
+        }
+        let row_key = (
+            cols[1].parse().unwrap_or(0),
+            cols[2].parse().unwrap_or(0),
+            cols[4].parse().unwrap_or(0),
+        );
+        let word = cols[11].trim();
+        if word.is_empty() {
+            continue;
+        }
+        if key.is_some() && key != Some(row_key) {
+            flush_line(
+                &mut words,
+                &mut min_x,
+                &mut min_y,
+                &mut max_x,
+                &mut max_y,
+                &mut text_lines,
+                &mut regions,
+            );
+        }
+        key = Some(row_key);
+        let left: f32 = cols[6].parse().unwrap_or(0.0);
+        let top: f32 = cols[7].parse().unwrap_or(0.0);
+        let width: f32 = cols[8].parse().unwrap_or(0.0);
+        let height: f32 = cols[9].parse().unwrap_or(0.0);
+        min_x = min_x.min(left);
+        min_y = min_y.min(top);
+        max_x = max_x.max(left + width);
+        max_y = max_y.max(top + height);
+        words.push(word.to_string());
+    }
+    flush_line(
+        &mut words,
+        &mut min_x,
+        &mut min_y,
+        &mut max_x,
+        &mut max_y,
+        &mut text_lines,
+        &mut regions,
+    );
+
+    let text = text_lines.join("\n");
+    let lines = text_lines.len();
     Ok(PlatformOcr {
         text,
         engine: "Tesseract OCR".to_string(),
         language,
         lines,
+        regions,
     })
 }
 

@@ -385,3 +385,75 @@ pub async fn translate_text(
     }
     Ok(output)
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct LinesTranslation {
+    pub lines: Vec<String>,
+    pub text: String,
+    pub source_language: String,
+    pub target_language: String,
+    pub duration_ms: u128,
+}
+
+/// Translate every OCR line separately so the overlay can place each
+/// translation over the original line (Google-Translate style).
+#[tauri::command]
+pub async fn translate_lines(
+    state: State<'_, AppState>,
+    lines: Vec<String>,
+    target: Option<String>,
+) -> Result<LinesTranslation, String> {
+    let settings = state.settings.lock().unwrap().clone();
+    let target = target.unwrap_or(settings.translate_target);
+    if lines.iter().all(|line| line.trim().is_empty()) {
+        return Err("Nothing to translate".to_string());
+    }
+    let started = std::time::Instant::now();
+    let mut translated: Vec<String> = Vec::with_capacity(lines.len());
+    let mut detected = String::from("auto");
+
+    for line in &lines {
+        let trimmed = line.trim();
+        if trimmed.is_empty() {
+            translated.push(String::new());
+            continue;
+        }
+        let cached = {
+            let cache = state.translation_cache.lock().unwrap();
+            cache
+                .iter()
+                .find(|((lang, src), _)| lang == &target && src == trimmed)
+                .map(|(_, value)| value.clone())
+        };
+        if let Some(value) = cached {
+            translated.push(value);
+            continue;
+        }
+        let output = translation::translate(trimmed, &target)
+            .await
+            .map_err(|e| e.to_string())?;
+        if detected == "auto" && !output.source_language.is_empty() && output.source_language != "auto"
+        {
+            detected = output.source_language.clone();
+        }
+        {
+            let mut cache = state.translation_cache.lock().unwrap();
+            cache.push(((target.clone(), trimmed.to_string()), output.text.clone()));
+            if cache.len() > 128 {
+                cache.remove(0);
+            }
+        }
+        translated.push(output.text);
+    }
+
+    if translated.iter().all(|line| line.is_empty()) {
+        return Err("Nothing to translate".to_string());
+    }
+    Ok(LinesTranslation {
+        text: translated.join("\n"),
+        lines: translated,
+        source_language: detected,
+        target_language: target,
+        duration_ms: started.elapsed().as_millis(),
+    })
+}

@@ -145,6 +145,7 @@ pub fn run() {
             commands::open_url,
             commands::run_ocr,
             commands::translate_text,
+            commands::translate_lines,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ScreenGlass");

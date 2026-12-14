@@ -26,10 +26,17 @@
     editing: null,
     ocrText: "",
     ocrMeta: null,
+    ocrRect: null,
     cover: null,
     settings: null,
     busy: false,
     rafPending: false,
+    // Keeps translating the current region when the user resizes or moves the
+    // selection after pressing Translate.
+    autoTranslate: false,
+    translating: false,
+    ocrBusy: false,
+    retranslateTimer: 0,
   };
 
   // ----------------------------------------------------------------- utils
@@ -119,6 +126,11 @@
     S.shapes = [];
     S.redo = [];
     S.ocrText = "";
+    S.ocrRect = null;
+    S.autoTranslate = false;
+    S.translating = false;
+    S.ocrBusy = false;
+    clearTimeout(S.retranslateTimer);
     hideSidePanel();
     closeTextEditor(true);
 
@@ -464,6 +476,9 @@
       if (S.selection) {
         $("hint").classList.add("hidden");
       }
+      // The region changed while a translation was on screen: recognise and
+      // translate the new region instead of leaving the old overlay behind.
+      scheduleRetranslate();
     } else if (drag.shape) {
       S.shapes.push(drag.shape);
       S.redo = [];
@@ -662,7 +677,75 @@
     return `600 ${size}px "Pixelify Sans", "Segoe UI", system-ui, sans-serif`;
   }
 
-  function buildCover(text) {
+  // Shrink and wrap a translation until it fits a box taken from the original
+  // text line. Google-Translate style: the translation replaces the words in
+  // place instead of covering the whole selection.
+  function fitCoverText(ctx, text, maxWidth, maxHeight) {
+    const value = String(text == null ? "" : text)
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!value) return { lines: [], size: 0 };
+    const min = Math.max(7, 7 * S.dpr);
+    let size = Math.max(8, maxHeight * 0.74);
+    let lines = [value];
+    for (;;) {
+      ctx.font = coverFont(size);
+      lines = wrapCoverText(ctx, value, maxWidth);
+      const widest = lines.reduce((m, line) => Math.max(m, ctx.measureText(line).width), 0);
+      const needed = lines.length * size * 1.16;
+      if ((needed <= maxHeight && widest <= maxWidth) || size <= min) break;
+      size = Math.max(min, size - Math.max(0.5, size * 0.06));
+    }
+    return { lines, size };
+  }
+
+  function paintCoverPlate(ctx, sel, box) {
+    const x = Math.round(box.x);
+    const y = Math.round(box.y);
+    const w = Math.max(12, Math.round(box.w));
+    const h = Math.max(12, Math.round(box.h));
+    const radius = Math.min(6 * S.dpr, h / 2);
+    const padX = Math.max(3 * S.dpr, h * 0.1);
+
+    // Opaque-ish glass base first: blurred edges never show a dark rim.
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, radius);
+    ctx.clip();
+    ctx.fillStyle = "rgba(244, 248, 255, 0.9)";
+    ctx.fillRect(x, y, w, h);
+    ctx.save();
+    ctx.filter = `blur(${Math.max(3, h * 0.16)}px)`;
+    ctx.globalAlpha = 0.26;
+    ctx.drawImage(bg, sel.x + x, sel.y + y, w, h, x, y, w, h);
+    ctx.restore();
+    ctx.restore();
+
+    roundRectPath(ctx, x, y, w, h, radius);
+    ctx.strokeStyle = "rgba(59, 125, 237, 0.24)";
+    ctx.lineWidth = Math.max(1, S.dpr);
+    ctx.stroke();
+
+    const fit = fitCoverText(ctx, box.text, w - padX * 2, h * 0.92);
+    if (!fit.lines.length) return;
+
+    ctx.save();
+    roundRectPath(ctx, x, y, w, h, radius);
+    ctx.clip();
+    ctx.font = coverFont(fit.size);
+    ctx.fillStyle = "#141821";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const lineHeight = fit.size * 1.16;
+    const total = fit.lines.length * lineHeight;
+    let ty = y + h / 2 - total / 2 + lineHeight / 2;
+    for (const line of fit.lines) {
+      ctx.fillText(line, x + w / 2, ty);
+      ty += lineHeight;
+    }
+    ctx.restore();
+  }
+
+  function buildCover(text, boxes) {
     const sel = S.selection;
     const value = text == null ? "" : String(text).trim();
     if (!sel || sel.w < 8 || sel.h < 8 || !value) {
@@ -670,53 +753,59 @@
       return;
     }
 
-    const w = Math.round(sel.w);
-    const h = Math.round(sel.h);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(8, w);
-    canvas.height = Math.max(8, h);
+    canvas.width = Math.max(8, Math.round(sel.w));
+    canvas.height = Math.max(8, Math.round(sel.h));
     const ctx = canvas.getContext("2d");
 
-    // Blurred backdrop taken from the frozen screenshot.
-    ctx.save();
-    ctx.filter = `blur(${Math.max(6, Math.round(9 * S.dpr))}px)`;
-    ctx.drawImage(bg, sel.x, sel.y, w, h, 0, 0, canvas.width, canvas.height);
-    ctx.restore();
+    const list = Array.isArray(boxes)
+      ? boxes.filter(
+          (box) => box && box.text && box.w >= 6 && box.h >= 6 && box.x < sel.w && box.y < sel.h
+        )
+      : [];
 
-    // Translucent glass plate on top of the blur.
-    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    gradient.addColorStop(0, "rgba(255, 255, 255, 0.84)");
-    gradient.addColorStop(1, "rgba(238, 244, 255, 0.76)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = "rgba(59, 125, 237, 0.22)";
-    ctx.lineWidth = Math.max(1, S.dpr);
-    ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, canvas.width - ctx.lineWidth, canvas.height - ctx.lineWidth);
+    if (list.length) {
+      for (const box of list) paintCoverPlate(ctx, sel, box);
+    } else {
+      // Fallback for engines that cannot report line boxes (Apple Vision):
+      // one blurred plate over the whole selection.
+      ctx.save();
+      ctx.filter = `blur(${Math.max(6, Math.round(9 * S.dpr))}px)`;
+      ctx.drawImage(bg, sel.x, sel.y, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
 
-    const pad = Math.max(8, Math.round(10 * S.dpr));
-    const maxWidth = Math.max(16, canvas.width - pad * 2);
-    const maxHeight = Math.max(16, canvas.height - pad * 2);
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      gradient.addColorStop(0, "rgba(255, 255, 255, 0.84)");
+      gradient.addColorStop(1, "rgba(238, 244, 255, 0.76)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = "rgba(59, 125, 237, 0.22)";
+      ctx.lineWidth = Math.max(1, S.dpr);
+      ctx.strokeRect(
+        ctx.lineWidth / 2,
+        ctx.lineWidth / 2,
+        canvas.width - ctx.lineWidth,
+        canvas.height - ctx.lineWidth
+      );
 
-    let fontSize = Math.max(11 * S.dpr, maxHeight / 1.8);
-    let lines = [];
-    for (; fontSize >= 9 * S.dpr; fontSize -= Math.max(1, S.dpr * 0.5)) {
-      ctx.font = coverFont(fontSize);
-      lines = wrapCoverText(ctx, value, maxWidth);
-      if (lines.length * fontSize * 1.24 <= maxHeight) break;
+      const pad = Math.max(8, Math.round(10 * S.dpr));
+      const fit = fitCoverText(ctx, value, canvas.width - pad * 2, canvas.height - pad * 2);
+      if (fit.lines.length) {
+        ctx.font = coverFont(fit.size);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#141821";
+        const lineHeight = fit.size * 1.24;
+        const total = fit.lines.length * lineHeight;
+        let y = (canvas.height - total) / 2 + lineHeight / 2;
+        for (const line of fit.lines) {
+          ctx.fillText(line, canvas.width / 2, y);
+          y += lineHeight;
+        }
+      }
     }
-    ctx.font = coverFont(fontSize);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#141821";
-    const lineHeight = fontSize * 1.24;
-    const total = lines.length * lineHeight;
-    let y = (canvas.height - total) / 2 + lineHeight / 2;
-    for (const line of lines) {
-      ctx.fillText(line, canvas.width / 2, y);
-      y += lineHeight;
-    }
 
-    S.cover = { rect: { ...sel }, canvas, text: value, visible: true };
+    S.cover = { rect: { ...sel }, canvas, text: value, visible: true, boxes: list };
     const button = $("btn-cover");
     if (button) {
       button.classList.remove("hidden");
@@ -774,23 +863,52 @@
     }
   }
 
+  function selectionChangedFrom(rect) {
+    if (!rect) return true;
+    return !sameRect(rect, S.selection);
+  }
+
+  // Re-run OCR + translation shortly after the selection stops changing, but
+  // only when the user asked for a translation on this overlay.
+  function scheduleRetranslate() {
+    if (!S.autoTranslate || !S.selection) return;
+    clearTimeout(S.retranslateTimer);
+    S.retranslateTimer = setTimeout(() => {
+      if (!S.autoTranslate || !S.selection) return;
+      doOcr(true);
+    }, 450);
+  }
+
   async function doOcr(autoTranslate) {
     if (exporting()) return;
+    if (autoTranslate) S.autoTranslate = true;
+    if (!S.selection) return;
+    if (S.ocrBusy) return;
+    const rect = { ...S.selection };
+    S.ocrBusy = true;
     try {
       const dataUrl = buildExport(false).toDataURL("image/png");
       const result = await invoke("run_ocr", { dataUrl, language: null });
+      if (selectionChangedFrom(rect)) {
+        // Selection moved while OCR was running; the result is stale.
+        S.ocrBusy = false;
+        scheduleRetranslate();
+        return;
+      }
       S.ocrText = result.text || "";
       S.ocrMeta = result;
+      S.ocrRect = rect;
       showSidePanel(result, autoTranslate);
     } catch (err) {
       toast(String(err), "err");
     } finally {
+      S.ocrBusy = false;
       S.busy = false;
     }
   }
 
   async function doTranslate() {
-    if (!S.ocrText) {
+    if (!S.ocrText || selectionChangedFrom(S.ocrRect)) {
       await doOcr(true);
       return;
     }
@@ -802,6 +920,9 @@
       toast("Run OCR first", "info");
       return;
     }
+    if (S.translating) return;
+    const rect = S.ocrRect ? { ...S.ocrRect } : S.selection ? { ...S.selection } : null;
+    S.translating = true;
     try {
       $("translation").classList.remove("hidden");
       $("translation-text").textContent = "Translating…";
@@ -817,15 +938,48 @@
       } catch (_) {
         /* keep the cached value */
       }
-      const result = await invoke("translate_text", { text: S.ocrText, target });
-      $("translation-target").textContent = result.target_language;
-      $("translation-text").textContent = result.text;
-      $("panel-badge").textContent = "OCR + translation";
-      $("panel-meta").textContent = `${result.duration_ms} ms · ${result.source_language} → ${result.target_language}`;
-      buildCover(result.text);
+      const regions =
+        S.ocrMeta && Array.isArray(S.ocrMeta.regions) ? S.ocrMeta.regions : [];
+      if (regions.length) {
+        // Translate every line on its own, then paint each translation over
+        // the line it came from.
+        const lines = regions.map((region) => String(region.text || ""));
+        const result = await invoke("translate_lines", { lines, target });
+        if (selectionChangedFrom(rect)) {
+          scheduleRetranslate();
+          return;
+        }
+        $("translation-target").textContent = result.target_language;
+        $("translation-text").textContent = result.text;
+        $("panel-badge").textContent = "OCR + translation";
+        $("panel-meta").textContent = `${result.duration_ms} ms · ${result.source_language} → ${result.target_language}`;
+        const boxes = regions.map((region, index) => ({
+          x: region.x,
+          y: region.y,
+          w: region.width,
+          h: region.height,
+          text: (result.lines && result.lines[index]) || "",
+        }));
+        buildCover(result.text, boxes);
+      } else {
+        const result = await invoke("translate_text", { text: S.ocrText, target });
+        if (selectionChangedFrom(rect)) {
+          scheduleRetranslate();
+          return;
+        }
+        $("translation-target").textContent = result.target_language;
+        $("translation-text").textContent = result.text;
+        $("panel-badge").textContent = "OCR + translation";
+        $("panel-meta").textContent = `${result.duration_ms} ms · ${result.source_language} → ${result.target_language}`;
+        buildCover(result.text);
+      }
     } catch (err) {
       $("translation-text").textContent = String(err);
       toast(String(err), "err");
+    } finally {
+      S.translating = false;
+      if (!selectionChangedFrom(rect)) return;
+      scheduleRetranslate();
     }
   }
 

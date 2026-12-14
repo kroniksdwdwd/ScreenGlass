@@ -1,4 +1,4 @@
-//! macOS backend: ScreenCaptureKit/CoreGraphics capture (through `xcap`),
+﻿//! macOS backend: ScreenCaptureKit/CoreGraphics capture (through `xcap`),
 //! Apple Vision text recognition, and a per-user LaunchAgent for autostart.
 
 use std::ffi::{c_void, CStr};
@@ -29,7 +29,7 @@ pub fn screen_permission() -> PermissionStatus {
         hint: if granted {
             String::new()
         } else {
-            "Open System Settings → Privacy & Security → Screen Recording, enable ScreenGlass and restart the app.".to_string()
+            "Open System Settings в†’ Privacy & Security в†’ Screen Recording, enable ScreenGlass and restart the app.".to_string()
         },
     }
 }
@@ -238,6 +238,7 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
                 engine: "Apple Vision".to_string(),
                 language: language.unwrap_or_else(|| "auto".to_string()),
                 lines: 0,
+                regions: Vec::new(),
             });
         }
         let count: usize = msg_send![results, count];
@@ -273,6 +274,9 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
             engine: "Apple Vision".to_string(),
             language: language.unwrap_or_else(|| "auto".to_string()),
             lines: lines_count,
+            // Vision returns normalised CGRect boxes that need a large-struct
+            // msgSend; the overlay falls back to one plate over the selection.
+            regions: Vec::new(),
         })
     })
 }

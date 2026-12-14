@@ -26,9 +26,9 @@
 html, body {
   width: 100%;
   height: 100%;
-  /* Opaque glass base: the window corners are painted with it instead of
-     falling back to black on systems that refuse per-pixel transparency. */
-  background: #eef2fb;
+  /* The window is transparent; the glass surface (and its rounded corners)
+     lives on .panel so the desktop shows through the corner cut-outs. */
+  background: transparent;
   overflow: hidden;
   color: var(--text);
   font-family: var(--font-pixel);
@@ -52,7 +52,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background:
     radial-gradient(120% 90% at 6% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 60%),
     radial-gradient(90% 80% at 100% 100%, rgba(196, 219, 255, 0.55) 0%, rgba(255, 255, 255, 0) 65%),
-    linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 249, 255, 0.80) 55%, rgba(236, 242, 253, 0.86) 100%);
+    linear-gradient(165deg, rgba(253, 254, 255, 0.97) 0%, rgba(247, 250, 255, 0.94) 55%, rgba(238, 244, 255, 0.96) 100%);
   box-shadow:
     0 0 0 1px rgba(20, 24, 35, 0.06),
     0 28px 64px rgba(22, 30, 51, 0.24),
@@ -117,6 +117,8 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.subtitle.warn { color: #a86400; }
+.subtitle.error { color: var(--danger); }
 
 .chip {
   margin-left: auto;
@@ -149,6 +151,27 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   background: linear-gradient(180deg, rgba(234, 160, 0, 0.16), rgba(234, 160, 0, 0.07));
   border-color: rgba(200, 140, 0, 0.3);
 }
+
+/* Window control in the header (hide to tray). The rest of the header drags
+   the window via data-tauri-drag-region. */
+.panel-action {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.panel-action:hover {
+  background: rgba(59, 125, 237, 0.1);
+  border-color: rgba(59, 125, 237, 0.2);
+  color: var(--accent-strong);
+}
+.panel-action:active { background: rgba(59, 125, 237, 0.18); }
 
 /* ------------------------------ error bar ----------------------------- */
 .error-banner {

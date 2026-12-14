@@ -36,6 +36,18 @@
     el.addEventListener("click", () => setView(el.dataset.view));
   });
 
+  const hidePanelButton = $("btn-hide-panel");
+  if (hidePanelButton) {
+    hidePanelButton.addEventListener("click", async () => {
+      if (!isTauri) return;
+      try {
+        await invoke("hide_panel");
+      } catch (_) {
+        /* the panel is already hidden */
+      }
+    });
+  }
+
   function toast(message, kind) {
     const existing = document.querySelector(".toast");
     if (existing) existing.remove();
@@ -47,10 +59,18 @@
   }
 
   function setStatus(text, kind) {
-    $("status-text").textContent = text;
-    const chip = $("status-chip");
-    chip.classList.toggle("error", kind === "error");
-    chip.classList.toggle("warn", kind === "warn");
+    // The header badge became a "hide panel" button; system state is reported
+    // in the subtitle so warnings stay visible.
+    const subtitle = $("tray-subtitle");
+    if (!subtitle) return;
+    if (kind === "error" || kind === "warn") {
+      subtitle.textContent = text;
+      subtitle.classList.toggle("warn", kind === "warn");
+      subtitle.classList.toggle("error", kind === "error");
+    } else if (subtitle.classList.contains("warn") || subtitle.classList.contains("error")) {
+      subtitle.textContent = "Screen capture is ready";
+      subtitle.classList.remove("warn", "error");
+    }
   }
 
   function showError(message) {

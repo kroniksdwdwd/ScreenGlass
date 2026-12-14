@@ -18,11 +18,22 @@ use macos as imp;
 use windows as imp;
 
 #[derive(Debug, Clone, Serialize)]
+pub struct OcrRegion {
+    pub text: String,
+    /// Bounding box in pixels of the image passed to `ocr_recognize`.
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct PlatformOcr {
     pub text: String,
     pub engine: String,
     pub language: String,
     pub lines: usize,
+    pub regions: Vec<OcrRegion>,
 }
 
 #[derive(Debug, Clone, Serialize)]
