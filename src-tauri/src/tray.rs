@@ -218,9 +218,8 @@ pub fn show_panel(app: &AppHandle, view: &str) {
 
     let _ = window.set_position(PhysicalPosition::new(x, y));
     let _ = window.show();
-    // Windows 11 re-rounds a window when it is shown; reassert the square shape
-    // so the opaque glass base reaches every corner.
-    crate::platform::square_window_corners(&window);
+    // Keep the native Windows 11 rounding after the window is shown again.
+    crate::platform::round_window_corners(&window);
     let _ = window.set_focus();
     if let Some(state) = app.try_state::<crate::state::AppState>() {
         *state

@@ -542,7 +542,7 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
 
 /// X11 and Wayland compositors honour the client-side shape from the webview;
 /// there is no system-level corner rounding to disable.
-pub fn square_window_corners(_window: &tauri::WebviewWindow) {}
+pub fn round_window_corners(_window: &tauri::WebviewWindow) {}
 
 #[cfg(test)]
 mod tests {

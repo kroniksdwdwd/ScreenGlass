@@ -29,7 +29,7 @@ pub fn screen_permission() -> PermissionStatus {
         hint: if granted {
             String::new()
         } else {
-            "Open System Settings в†’ Privacy & Security в†’ Screen Recording, enable ScreenGlass and restart the app.".to_string()
+            "Open System Settings РІвЂ вЂ™ Privacy & Security РІвЂ вЂ™ Screen Recording, enable ScreenGlass and restart the app.".to_string()
         },
     }
 }
@@ -298,7 +298,7 @@ unsafe fn describe_ns_error(error: *mut Object) -> String {
 
 /// macOS already rounds borderless windows through its own compositor and the
 /// webview radius matches it, so nothing has to be changed here.
-pub fn square_window_corners(_window: &tauri::WebviewWindow) {}
+pub fn round_window_corners(_window: &tauri::WebviewWindow) {}
 
 #[cfg(test)]
 mod tests {

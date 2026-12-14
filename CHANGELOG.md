@@ -4,6 +4,15 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-14
+
+### Fixed
+
+- Removed the black triangles in the panel corners on Windows. The panel now uses the native
+  Windows 11 window rounding and its glass surface fills the whole window, so there is no
+  opaque webview background peeking through a CSS radius that is larger than the system clip.
+  On Windows 10, in remote sessions and on Linux/macOS the corners are square.
+
 ## [0.1.1] - 2026-12-14
 
 ### Added

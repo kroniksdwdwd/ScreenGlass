@@ -147,10 +147,10 @@ pub fn os_version() -> String {
     imp::os_version()
 }
 
-/// Removes OS-level corner rounding where it would cut into the webview's own
-/// rounded glass surface (Windows 11). Solid no-op elsewhere.
-pub fn square_window_corners(window: &tauri::WebviewWindow) {
-    imp::square_window_corners(window)
+/// Applies the native OS corner rounding to the panel window (Windows 11).
+/// Solid no-op elsewhere.
+pub fn round_window_corners(window: &tauri::WebviewWindow) {
+    imp::round_window_corners(window)
 }
 
 pub fn environment() -> EnvironmentReport {

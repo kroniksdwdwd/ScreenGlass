@@ -1,4 +1,4 @@
-//! ScreenGlass — lightweight cross-platform screenshot, OCR and translation
+//! ScreenGlass вЂ” lightweight cross-platform screenshot, OCR and translation
 //! utility. One Rust core, one frontend, three platform backends.
 
 mod autostart;
@@ -92,7 +92,7 @@ pub fn run() {
             tray::create(&handle)?;
             overlay::prepare_windows(&handle);
             if let Some(panel) = handle.get_webview_window(tray::PANEL_LABEL) {
-                crate::platform::square_window_corners(&panel);
+                crate::platform::round_window_corners(&panel);
             }
 
             let args: Vec<String> = std::env::args().collect();

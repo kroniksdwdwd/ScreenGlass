@@ -15,7 +15,7 @@
   --accent-soft: rgba(59, 125, 237, 0.12);
   --success: #17934f;
   --danger: #d93838;
-  --radius: 20px;
+  --radius: 0px;
   --row-radius: 12px;
   --font-pixel: "Pixelify Sans", "Silkscreen", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "SF Mono", ui-monospace, monospace;

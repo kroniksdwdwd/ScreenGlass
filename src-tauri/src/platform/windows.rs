@@ -266,10 +266,10 @@ fn create_engine(lang: Option<&str>) -> Result<(OcrEngine, String), OcrError> {
     Ok((engine, language))
 }
 
-/// Windows 11 rounds every top-level window, which cuts the square corners of
-/// our opaque panel and shows the desktop through the cut-out. The webview
-/// paints its own 20 px radius, so the system rounding is switched off.
-pub fn square_window_corners(window: &tauri::WebviewWindow) {
+/// The panel is a normal square window; Windows 11 applies its own rounded
+/// corners to every top-level window. Keep that native rounding instead of
+/// opting out, so the system frame and the glass surface share the same edge.
+pub fn round_window_corners(window: &tauri::WebviewWindow) {
     use std::ffi::c_void;
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMWINDOWATTRIBUTE, DWM_WINDOW_CORNER_PREFERENCE,
@@ -279,7 +279,7 @@ pub fn square_window_corners(window: &tauri::WebviewWindow) {
         return;
     };
     let hwnd = windows::Win32::Foundation::HWND(handle.0);
-    let preference = DWM_WINDOW_CORNER_PREFERENCE(1); // DWMWCP_DONOTROUND
+    let preference = DWM_WINDOW_CORNER_PREFERENCE(2); // DWMWCP_ROUND
     let size = std::mem::size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32;
     let attribute = DWMWINDOWATTRIBUTE(33); // DWMWA_WINDOW_CORNER_PREFERENCE
     unsafe {

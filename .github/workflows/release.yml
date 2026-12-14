@@ -110,25 +110,32 @@ jobs:
           ditto -c -k --keepParent "$dir/bundle/macos/ScreenGlass.app" \
             "out/$prefix-ScreenGlass-$v.zip"
 
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [ -f "docs/release-notes-$v.md" ]; then
+            cp "docs/release-notes-$v.md" RELEASE_BODY.md
+          else
+            {
+              printf '## ScreenGlass %s\n\n' "$GITHUB_REF_NAME"
+              printf 'Fast cross-platform screenshot, OCR and translation app (Rust + Tauri v2).\n\n'
+              printf '**1-macOS-*** .dmg to install, .zip / Portable.tar.gz to run in place\n'
+              printf '**2-Linux-x64-*** .deb, .rpm, .AppImage, Portable.tar.gz\n'
+              printf '**3-Windows-x64-*** Setup.exe (per-user NSIS), Portable.zip\n\n'
+              printf 'macOS builds are unsigned: right click -> Open on first launch, and allow\n'
+              printf 'Screen Recording in System Settings. Linux OCR needs `tesseract-ocr`.\n\n'
+              printf 'Verify downloads with `SHA256SUMS.txt` (uploaded after all builds finish).\n'
+              printf 'Full changelog: https://github.com/%s/commits/%s\n' \
+                "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
+            } > RELEASE_BODY.md
+          fi
+
       - uses: softprops/action-gh-release@v2
         with:
           files: out/*
           generate_release_notes: false
-          body: |
-            ## ScreenGlass ${{ github.ref_name }}
-
-            Fast cross-platform screenshot, OCR and translation app (Rust + Tauri v2).
-
-            **1-macOS-*** · .dmg to install, .zip / Portable.tar.gz to run in place
-            **2-Linux-x64-*** · .deb, .rpm, .AppImage, Portable.tar.gz
-            **3-Windows-x64-*** · Setup.exe (per-user NSIS), Portable.zip
-
-            macOS builds are unsigned: right click → Open on first launch, and allow Screen
-            Recording in System Settings. Linux OCR needs `tesseract-ocr` plus language packs.
-            Translation sends only the recognised text to `translate.googleapis.com`.
-
-            Verify downloads with `SHA256SUMS.txt` (uploaded after all builds finish).
-            Full changelog: https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}
+          body_path: RELEASE_BODY.md
           draft: false
 
   checksums:
