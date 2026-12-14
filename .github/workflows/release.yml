@@ -1,4 +1,4 @@
-name: Release
+﻿name: Release
 
 on:
   push:
@@ -21,15 +21,15 @@ jobs:
             target: x86_64-pc-windows-msvc
             portable: ScreenGlass-Portable.zip
           - name: Linux x86_64
-            os: ubuntu-22.04
+            os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             portable: ScreenGlass-Linux-Portable.tar.gz
           - name: macOS arm64
-            os: macos-14
+            os: macos-latest
             target: aarch64-apple-darwin
             portable: ScreenGlass-macOS-Portable.tar.gz
           - name: macOS x86_64
-            os: macos-13
+            os: macos-15-intel
             target: x86_64-apple-darwin
             portable: ScreenGlass-macOS-Portable.tar.gz
 
@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf \
             build-essential curl wget file libssl-dev libxdo-dev \
             libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev \
             libwayland-dev libegl-dev libclang-dev pkg-config
