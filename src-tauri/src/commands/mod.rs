@@ -432,7 +432,9 @@ pub async fn translate_lines(
         let output = translation::translate(trimmed, &target)
             .await
             .map_err(|e| e.to_string())?;
-        if detected == "auto" && !output.source_language.is_empty() && output.source_language != "auto"
+        if detected == "auto"
+            && !output.source_language.is_empty()
+            && output.source_language != "auto"
         {
             detected = output.source_language.clone();
         }
