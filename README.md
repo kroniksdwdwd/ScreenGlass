@@ -150,3 +150,4 @@ Measured results, screenshots and known issues live in [qa/TEST_REPORT.md](qa/TE
 
 MIT — see [LICENSE](LICENSE). Bundled pixel fonts (Pixelify Sans, Silkscreen) are licensed under the
 SIL Open Font License 1.1; their licenses are in `src/assets/fonts/`.
+Made with AI(Claude Code, OpenCode, DeepSeek Harness)*
