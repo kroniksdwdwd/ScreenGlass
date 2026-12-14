@@ -1,4 +1,0 @@
-﻿ashpd v0.14.3
-тФЬтФАтФА screenglass v0.1.0 (C:\Users\mihol\Desktop\ScreenGlass\src-tauri)
-тФФтФАтФА xcap v0.10.1
-    тФФтФАтФА screenglass v0.1.0 (C:\Users\mihol\Desktop\ScreenGlass\src-tauri)

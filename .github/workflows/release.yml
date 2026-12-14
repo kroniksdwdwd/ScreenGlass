@@ -19,19 +19,19 @@ jobs:
           - name: Windows x86_64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-            portable: ScreenGlass-Portable.zip
+            portable: ScreenGlass-Windows-x64-Portable.zip
           - name: Linux x86_64
             os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-            portable: ScreenGlass-Linux-Portable.tar.gz
+            portable: ScreenGlass-Linux-x64-Portable.tar.gz
           - name: macOS arm64
             os: macos-latest
             target: aarch64-apple-darwin
-            portable: ScreenGlass-macOS-Portable.tar.gz
+            portable: ScreenGlass-macOS-arm64-Portable.tar.gz
           - name: macOS x86_64
             os: macos-15-intel
             target: x86_64-apple-darwin
-            portable: ScreenGlass-macOS-Portable.tar.gz
+            portable: ScreenGlass-macOS-x86_64-Portable.tar.gz
 
     steps:
       - uses: actions/checkout@v4
@@ -71,34 +71,37 @@ jobs:
           $dir = "src-tauri/target/${{ matrix.target }}/release"
           Compress-Archive -Path "$dir/screenglass.exe" -DestinationPath "${{ matrix.portable }}" -Force
 
-      - name: Package portable archive (Linux)
+      - name: Collect installers (Linux)
         if: runner.os == 'Linux'
         run: |
           tar -czf "${{ matrix.portable }}" -C "src-tauri/target/${{ matrix.target }}/release" screenglass
-          # Cleaner, human-readable names for the Linux bundles.
-          cd "src-tauri/target/${{ matrix.target }}/release/bundle"
-          for f in deb/*.deb; do [ -e "$f" ] && cp "$f" "../../../../../../$(basename "$f")"; done
-          for f in rpm/*.rpm; do [ -e "$f" ] && cp "$f" "../../../../../../$(basename "$f")"; done
-          for f in appimage/*.AppImage; do [ -e "$f" ] && cp "$f" "../../../../../../$(basename "$f")"; done
+          cp src-tauri/target/${{ matrix.target }}/release/bundle/deb/*.deb .
+          cp src-tauri/target/${{ matrix.target }}/release/bundle/rpm/*.rpm . || true
+          cp src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage . || true
 
-      - name: Package portable archive (macOS)
+      - name: Collect installers (macOS)
         if: runner.os == 'macOS'
         run: |
-          cd "src-tauri/target/${{ matrix.target }}/release/bundle/macos"
-          tar -czf "$GITHUB_WORKSPACE/${{ matrix.portable }}" "ScreenGlass.app"
-          cd "$GITHUB_WORKSPACE"
-          cp "src-tauri/target/${{ matrix.target }}/release/bundle/dmg/"*.dmg . || true
-          ditto -c -k --keepParent "src-tauri/target/${{ matrix.target }}/release/bundle/macos/ScreenGlass.app" "ScreenGlass-macOS.zip"
+          tar -czf "${{ matrix.portable }}" -C "src-tauri/target/${{ matrix.target }}/release/bundle/macos" "ScreenGlass.app"
+          cp src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg . || true
+          ditto -c -k --keepParent \
+            "src-tauri/target/${{ matrix.target }}/release/bundle/macos/ScreenGlass.app" \
+            "ScreenGlass-${{ matrix.target }}.zip"
 
-      - name: Checksums
+      - name: Checksums (Linux, macOS)
         if: runner.os != 'Windows'
-        run: sha256sum *.exe *.zip *.dmg *.deb *.rpm *.AppImage *.tar.gz 2>/dev/null >> SHA256SUMS.txt || true
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            shasum -a 256 *.dmg *.zip *.tar.gz 2>/dev/null >> SHA256SUMS.txt || true
+          else
+            sha256sum *.deb *.rpm *.AppImage *.tar.gz 2>/dev/null >> SHA256SUMS.txt || true
+          fi
 
       - name: Checksums (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Get-ChildItem -File | Where-Object { $_.Extension -in '.exe', '.zip', '.msi' } |
+          Get-ChildItem -File | Where-Object { $_.Extension -in '.exe', '.zip' } |
             ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
             Out-File -Append -Encoding utf8 SHA256SUMS.txt
 
