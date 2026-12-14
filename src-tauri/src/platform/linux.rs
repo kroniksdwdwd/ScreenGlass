@@ -49,7 +49,9 @@ pub struct DetectedSession {
 }
 
 fn env_var(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|value| !value.trim().is_empty())
+    std::env::var(name)
+        .ok()
+        .filter(|value| !value.trim().is_empty())
 }
 
 fn runtime_dir() -> Option<PathBuf> {
@@ -61,7 +63,9 @@ fn runtime_dir() -> Option<PathBuf> {
 /// missing (unknown).
 fn dbus_name_has_owner(name: &str) -> Option<bool> {
     if env_var("DBUS_SESSION_BUS_ADDRESS").is_none()
-        && !runtime_dir().map(|d| d.join("bus").exists()).unwrap_or(false)
+        && !runtime_dir()
+            .map(|d| d.join("bus").exists())
+            .unwrap_or(false)
     {
         return Some(false);
     }
@@ -262,8 +266,16 @@ pub fn extra_notes() -> Vec<String> {
     ));
     notes.push(format!(
         "XDG Desktop Portal: {}, PipeWire: {}",
-        if session.portal_available { "available" } else { "not found" },
-        if session.pipewire_available { "available" } else { "not found" }
+        if session.portal_available {
+            "available"
+        } else {
+            "not found"
+        },
+        if session.pipewire_available {
+            "available"
+        } else {
+            "not found"
+        }
     ));
     if tesseract_path().is_none() {
         notes.push(
@@ -319,8 +331,7 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
     let path = autostart_path().ok_or_else(|| "Could not locate ~/.config".to_string())?;
     if !enabled {
         if path.exists() {
-            std::fs::remove_file(&path)
-                .map_err(|e| format!("Could not remove autostart: {e}"))?;
+            std::fs::remove_file(&path).map_err(|e| format!("Could not remove autostart: {e}"))?;
         }
         return Ok(());
     }
@@ -382,7 +393,9 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
     })?;
 
     let available = tesseract_languages(&binary);
-    let requested = lang.map(str::trim).filter(|l| !l.is_empty() && *l != "auto");
+    let requested = lang
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && *l != "auto");
     let language = match requested {
         Some(code) if available.iter().any(|l| l == code) => code.to_string(),
         _ => {
@@ -394,7 +407,10 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
                 }
             }
             if picks.is_empty() {
-                available.first().cloned().unwrap_or_else(|| "eng".to_string())
+                available
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| "eng".to_string())
             } else {
                 picks.join("+")
             }
@@ -474,7 +490,12 @@ pub async fn capture_portal() -> Result<CaptureOutcome, String> {
         .to_file_path()
         .map_err(|_| format!("The portal returned an unexpected URI: {uri}"))?;
     let image = image::open(&path)
-        .map_err(|e| format!("Could not open the portal screenshot {}: {e}", path.display()))?
+        .map_err(|e| {
+            format!(
+                "Could not open the portal screenshot {}: {e}",
+                path.display()
+            )
+        })?
         .to_rgba8();
     let _ = std::fs::remove_file(&path);
 
@@ -501,6 +522,10 @@ pub async fn capture_portal() -> Result<CaptureOutcome, String> {
         capture_ms: started.elapsed().as_millis(),
     })
 }
+
+/// X11 and Wayland compositors honour the client-side shape from the webview;
+/// there is no system-level corner rounding to disable.
+pub fn square_window_corners(_window: &tauri::WebviewWindow) {}
 
 #[cfg(test)]
 mod tests {

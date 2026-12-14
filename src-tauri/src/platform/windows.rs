@@ -44,14 +44,17 @@ pub fn session_details() -> SessionDetails {
         portal_available: false,
         pipewire_available: false,
         x11_available: false,
-        note: "Capture runs through DXGI Output Duplication; DPI and multiple displays are handled.".to_string(),
+        note:
+            "Capture runs through DXGI Output Duplication; DPI and multiple displays are handled."
+                .to_string(),
     }
 }
 
 pub fn hotkey_support() -> (bool, String) {
     (
         true,
-        "The global hotkey is registered through RegisterHotKey (Tauri global-shortcut).".to_string(),
+        "The global hotkey is registered through RegisterHotKey (Tauri global-shortcut)."
+            .to_string(),
     )
 }
 
@@ -166,13 +169,9 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
 
         let buffer = CryptographicBuffer::CreateFromByteArray(&bgra)
             .map_err(|e| OcrError::Failed(e.message()))?;
-        let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
-            &buffer,
-            BitmapPixelFormat::Bgra8,
-            width,
-            height,
-        )
-        .map_err(|e| OcrError::Failed(e.message()))?;
+        let bitmap =
+            SoftwareBitmap::CreateCopyFromBuffer(&buffer, BitmapPixelFormat::Bgra8, width, height)
+                .map_err(|e| OcrError::Failed(e.message()))?;
 
         let (engine, language) = create_engine(lang)?;
         let result = engine
@@ -201,7 +200,10 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
 }
 
 fn create_engine(lang: Option<&str>) -> Result<(OcrEngine, String), OcrError> {
-    if let Some(code) = lang.map(str::trim).filter(|code| !code.is_empty() && *code != "auto") {
+    if let Some(code) = lang
+        .map(str::trim)
+        .filter(|code| !code.is_empty() && *code != "auto")
+    {
         let language = Language::CreateLanguage(&windows::core::HSTRING::from(code))
             .map_err(|e| OcrError::Failed(e.message()))?;
         if let Ok(engine) = OcrEngine::TryCreateFromLanguage(&language) {
@@ -222,6 +224,32 @@ fn create_engine(lang: Option<&str>) -> Result<(OcrEngine, String), OcrError> {
     Ok((engine, language))
 }
 
+/// Windows 11 rounds every top-level window, which cuts the square corners of
+/// our opaque panel and shows the desktop through the cut-out. The webview
+/// paints its own 20 px radius, so the system rounding is switched off.
+pub fn square_window_corners(window: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+    use windows::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWINDOWATTRIBUTE, DWM_WINDOW_CORNER_PREFERENCE,
+    };
+
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let hwnd = windows::Win32::Foundation::HWND(handle.0);
+    let preference = DWM_WINDOW_CORNER_PREFERENCE(1); // DWMWCP_DONOTROUND
+    let size = std::mem::size_of::<DWM_WINDOW_CORNER_PREFERENCE>() as u32;
+    let attribute = DWMWINDOWATTRIBUTE(33); // DWMWA_WINDOW_CORNER_PREFERENCE
+    unsafe {
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            attribute,
+            &preference as *const _ as *const c_void,
+            size,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,4 +265,3 @@ mod tests {
         assert!(map_capture_error("some transient error").is_none());
     }
 }
-

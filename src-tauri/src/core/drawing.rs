@@ -5,7 +5,6 @@
 
 use base64::Engine;
 use image::{imageops, Rgba, RgbaImage};
-use serde::Serialize;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ImageError {
@@ -17,13 +16,11 @@ pub enum ImageError {
     Encode(String),
 }
 
-#[derive(Debug, Clone, Copy, Serialize)]
-pub struct Size {
-    pub width: u32,
-    pub height: u32,
-}
-
 /// Crop a rectangle from an image, clamped to the image bounds.
+///
+/// The overlay crops on its canvas; this helper exists so the same clamping
+/// rules can be unit-tested without a browser.
+#[allow(dead_code)]
 pub fn crop(img: &RgbaImage, x: u32, y: u32, w: u32, h: u32) -> Result<RgbaImage, ImageError> {
     if img.width() == 0 || img.height() == 0 {
         return Err(ImageError::Empty);
@@ -152,30 +149,18 @@ pub fn beautify(src: &RgbaImage, padding: u32, radius: u32) -> RgbaImage {
             }
             let src_px = src.get_pixel(x, y);
             let dst = out.get_pixel_mut((x as f32 + offset) as u32, (y as f32 + offset) as u32);
-            let base = [
-                dst[0] as f32,
-                dst[1] as f32,
-                dst[2] as f32,
-            ];
-            let src_rgb = [
-                src_px[0] as f32,
-                src_px[1] as f32,
-                src_px[2] as f32,
-            ];
+            let base = [dst[0] as f32, dst[1] as f32, dst[2] as f32];
+            let src_rgb = [src_px[0] as f32, src_px[1] as f32, src_px[2] as f32];
             let mut blended = over(base, src_rgb, alpha);
 
             // Hairline border inside the rounded edge.
-            let border = ((sd + 1.2).max(0.0) / 1.2).min(1.0) * (1.0 - (sd + 0.6).max(0.0) / 0.6).max(0.0);
+            let border =
+                ((sd + 1.2).max(0.0) / 1.2).min(1.0) * (1.0 - (sd + 0.6).max(0.0) / 0.6).max(0.0);
             if border > 0.0 {
                 blended = over(blended, [255.0, 255.0, 255.0], border * 0.22);
             }
 
-            dst.0 = [
-                blended[0] as u8,
-                blended[1] as u8,
-                blended[2] as u8,
-                255,
-            ];
+            dst.0 = [blended[0] as u8, blended[1] as u8, blended[2] as u8, 255];
         }
     }
 
@@ -200,7 +185,7 @@ pub fn prepare_for_ocr(src: &RgbaImage) -> RgbaImage {
             imageops::FilterType::Lanczos3,
         );
     }
-    imageops::contrast(&mut img, 8.0);
+    imageops::contrast(&img, 8.0);
     img
 }
 

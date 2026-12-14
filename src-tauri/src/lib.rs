@@ -91,6 +91,9 @@ pub fn run() {
 
             tray::create(&handle)?;
             overlay::prepare_windows(&handle);
+            if let Some(panel) = handle.get_webview_window(tray::PANEL_LABEL) {
+                crate::platform::square_window_corners(&panel);
+            }
 
             let args: Vec<String> = std::env::args().collect();
             handle_cli_args(&handle, &args);
@@ -102,9 +105,17 @@ pub fn run() {
                 let _ = window.hide();
             }
             tauri::WindowEvent::Focused(false) => {
-                // Tray popup semantics: clicking elsewhere hides the panel.
+                // Tray popup semantics: clicking elsewhere hides the panel. The
+                // webview can report a blur before it ever gained focus right
+                // after being shown, so ignore that first moment.
                 if window.label() == tray::PANEL_LABEL {
-                    let _ = window.hide();
+                    let just_shown = window
+                        .try_state::<crate::state::AppState>()
+                        .map(|state| state.panel_just_shown(700))
+                        .unwrap_or(false);
+                    if !just_shown {
+                        let _ = window.hide();
+                    }
                 }
             }
             _ => {}

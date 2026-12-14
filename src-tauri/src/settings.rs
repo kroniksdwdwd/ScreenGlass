@@ -88,7 +88,8 @@ pub fn load(app: &AppHandle) -> Settings {
 pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     let path = settings_path(app);
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("Could not create the settings folder: {e}"))?;
+        fs::create_dir_all(dir)
+            .map_err(|e| format!("Could not create the settings folder: {e}"))?;
     }
     let json = serde_json::to_string_pretty(settings)
         .map_err(|e| format!("Could not serialise settings: {e}"))?;

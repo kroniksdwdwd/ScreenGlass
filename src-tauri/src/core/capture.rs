@@ -71,8 +71,8 @@ pub fn capture_virtual_desktop() -> Result<CaptureOutcome, CaptureError> {
     }
 
     let started = std::time::Instant::now();
-    let monitors = xcap::Monitor::all()
-        .map_err(|e| match platform::map_capture_error(&e.to_string()) {
+    let monitors =
+        xcap::Monitor::all().map_err(|e| match platform::map_capture_error(&e.to_string()) {
             Some(msg) => CaptureError::Permission(msg),
             None => CaptureError::Backend(e.to_string()),
         })?;
@@ -126,8 +126,16 @@ pub fn capture_virtual_desktop() -> Result<CaptureOutcome, CaptureError> {
 
     let min_x = geometry.iter().map(|m| m.x).min().unwrap_or(0);
     let min_y = geometry.iter().map(|m| m.y).min().unwrap_or(0);
-    let max_x = geometry.iter().map(|m| m.x + m.width as i32).max().unwrap_or(0);
-    let max_y = geometry.iter().map(|m| m.y + m.height as i32).max().unwrap_or(0);
+    let max_x = geometry
+        .iter()
+        .map(|m| m.x + m.width as i32)
+        .max()
+        .unwrap_or(0);
+    let max_y = geometry
+        .iter()
+        .map(|m| m.y + m.height as i32)
+        .max()
+        .unwrap_or(0);
     let width = (max_x - min_x).max(1) as u32;
     let height = (max_y - min_y).max(1) as u32;
 

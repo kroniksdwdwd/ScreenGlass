@@ -87,14 +87,19 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let icon = app
         .default_window_icon()
         .cloned()
-        .or_else(|| {
-            tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png")).ok()
-        })
+        .or_else(|| tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png")).ok())
         .ok_or_else(|| tauri::Error::AssetNotFound("tray icon".into()))?;
 
-    TrayIconBuilder::with_id(TRAY_ID)
-        .icon(icon)
-        .icon_as_template(cfg!(target_os = "macos"))
+    #[allow(unused_mut)]
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon.clone());
+    // Template images follow the macOS menu bar appearance; other platforms
+    // keep the coloured pixel icon.
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder.icon_templated(icon);
+    }
+
+    builder
         .tooltip("ScreenGlass — Alt+Q to capture")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -109,7 +114,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let app = tray.app_handle().clone();
                 let settings = app.state::<AppState>().settings.lock().unwrap().clone();
                 if settings.panel_on_left_click {
-                    show_panel(&app, "tray");
+                    toggle_panel(&app);
                 } else {
                     crate::overlay::open(&app);
                 }
@@ -181,9 +186,10 @@ pub fn show_panel(app: &AppHandle, view: &str) {
         return;
     };
     let scale = window.scale_factor().unwrap_or(1.0);
-    let size = window
-        .outer_size()
-        .unwrap_or(tauri::PhysicalSize::new((420.0 * scale) as u32, (620.0 * scale) as u32));
+    let size = window.outer_size().unwrap_or(tauri::PhysicalSize::new(
+        (420.0 * scale) as u32,
+        (620.0 * scale) as u32,
+    ));
 
     let cursor = window
         .cursor_position()
@@ -212,7 +218,16 @@ pub fn show_panel(app: &AppHandle, view: &str) {
 
     let _ = window.set_position(PhysicalPosition::new(x, y));
     let _ = window.show();
+    // Windows 11 re-rounds a window when it is shown; reassert the square shape
+    // so the opaque glass base reaches every corner.
+    crate::platform::square_window_corners(&window);
     let _ = window.set_focus();
+    if let Some(state) = app.try_state::<crate::state::AppState>() {
+        *state
+            .panel_shown_at
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
+    }
     let _ = app.emit_to(PANEL_LABEL, "panel:view", view);
 }
 

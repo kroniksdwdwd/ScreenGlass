@@ -56,7 +56,11 @@ pub async fn translate(text: &str, target: &str) -> Result<TranslationOutput, Tr
         return Err(TranslateError::TooLong(trimmed.chars().count()));
     }
 
-    let target = if target.trim().is_empty() { "ru" } else { target.trim() };
+    let target = if target.trim().is_empty() {
+        "ru"
+    } else {
+        target.trim()
+    };
     let chunks = split_text(trimmed, MAX_CHUNK);
     let mut translated = String::new();
     let mut detected = String::from("auto");
@@ -102,7 +106,10 @@ pub async fn translate(text: &str, target: &str) -> Result<TranslationOutput, Tr
 
 /// Parse the `translate_a/single` payload: `[[[t, s, ...], ...], null, "en", ...]`.
 pub fn parse_response(json: &Value) -> Result<(String, String), TranslateError> {
-    let segments = json.get(0).and_then(|v| v.as_array()).ok_or(TranslateError::Parse)?;
+    let segments = json
+        .get(0)
+        .and_then(|v| v.as_array())
+        .ok_or(TranslateError::Parse)?;
     let mut text = String::new();
     for segment in segments {
         if let Some(part) = segment.get(0).and_then(|v| v.as_str()) {

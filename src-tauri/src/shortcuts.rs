@@ -35,12 +35,16 @@ pub fn validate(accelerator: &str) -> Result<String, String> {
     if parts.len() < 2 {
         return Err("Add a modifier: Alt, Ctrl, Shift or Super".to_string());
     }
-    let modifiers = ["alt", "ctrl", "control", "shift", "super", "meta", "cmd", "command"];
+    let modifiers = [
+        "alt", "ctrl", "control", "shift", "super", "meta", "cmd", "command",
+    ];
     if !parts[..parts.len() - 1]
         .iter()
         .any(|part| modifiers.contains(part))
     {
-        return Err("The combination must include a modifier (Alt, Ctrl, Shift, Super)".to_string());
+        return Err(
+            "The combination must include a modifier (Alt, Ctrl, Shift, Super)".to_string(),
+        );
     }
     let _parsed: Shortcut = compact
         .parse()
@@ -67,9 +71,7 @@ pub fn apply(app: &AppHandle, accelerator: &str) -> Result<(), String> {
             }
         })
         .map_err(|e| {
-            format!(
-                "Could not register {accelerator}: {e}. Another app may already use it."
-            )
+            format!("Could not register {accelerator}: {e}. Another app may already use it.")
         })?;
     Ok(())
 }

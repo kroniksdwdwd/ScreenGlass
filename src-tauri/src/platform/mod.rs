@@ -10,12 +10,12 @@ pub mod macos;
 #[cfg(target_os = "windows")]
 pub mod windows;
 
-#[cfg(target_os = "windows")]
-use windows as imp;
-#[cfg(target_os = "macos")]
-use macos as imp;
 #[cfg(target_os = "linux")]
 use linux as imp;
+#[cfg(target_os = "macos")]
+use macos as imp;
+#[cfg(target_os = "windows")]
+use windows as imp;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct PlatformOcr {
@@ -134,6 +134,12 @@ pub fn map_capture_error(detail: &str) -> Option<String> {
 
 pub fn os_version() -> String {
     imp::os_version()
+}
+
+/// Removes OS-level corner rounding where it would cut into the webview's own
+/// rounded glass surface (Windows 11). Solid no-op elsewhere.
+pub fn square_window_corners(window: &tauri::WebviewWindow) {
+    imp::square_window_corners(window)
 }
 
 pub fn environment() -> EnvironmentReport {

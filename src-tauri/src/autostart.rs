@@ -2,10 +2,6 @@
 
 use crate::platform;
 
-pub fn available() -> bool {
-    platform::autostart_supported()
-}
-
 pub fn is_enabled() -> bool {
     platform::autostart_enabled()
 }

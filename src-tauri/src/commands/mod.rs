@@ -84,7 +84,11 @@ pub fn update_settings(
 }
 
 #[tauri::command]
-pub fn set_hotkey(app: AppHandle, state: State<'_, AppState>, accelerator: String) -> Result<Settings, String> {
+pub fn set_hotkey(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    accelerator: String,
+) -> Result<Settings, String> {
     let canonical = shortcuts::validate(&accelerator)?;
     shortcuts::apply(&app, &canonical)?;
     let snapshot = {
@@ -117,7 +121,11 @@ pub fn set_translation_language(
 }
 
 #[tauri::command]
-pub fn set_autostart(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> Result<Settings, String> {
+pub fn set_autostart(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<Settings, String> {
     autostart::set(enabled)?;
     let snapshot = {
         let mut settings = state.settings.lock().unwrap();
@@ -328,11 +336,10 @@ pub async fn run_ocr(
         Some(language.as_str())
     };
     let lang_owned = lang.map(|s| s.to_string());
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        ocr::recognize(&image, lang_owned.as_deref())
-    })
-    .await
-    .map_err(|e| format!("OCR task failed: {e}"))?;
+    let result =
+        tauri::async_runtime::spawn_blocking(move || ocr::recognize(&image, lang_owned.as_deref()))
+            .await
+            .map_err(|e| format!("OCR task failed: {e}"))?;
     result.map_err(|e| e.to_string())
 }
 

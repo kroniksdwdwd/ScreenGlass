@@ -128,7 +128,8 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).map_err(|e| format!("Could not create the LaunchAgents folder: {e}"))?;
+        fs::create_dir_all(dir)
+            .map_err(|e| format!("Could not create the LaunchAgents folder: {e}"))?;
     }
     let plist = format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -172,16 +173,16 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         .map(|code| code.to_string());
 
     autoreleasepool(|| unsafe {
-        let nsdata_class =
-            Class::get("NSData").ok_or_else(|| OcrError::Unavailable("NSData is unavailable".into()))?;
+        let nsdata_class = Class::get("NSData")
+            .ok_or_else(|| OcrError::Unavailable("NSData is unavailable".into()))?;
         let handler_class = Class::get("VNImageRequestHandler")
             .ok_or_else(|| OcrError::Unavailable("Apple Vision is unavailable".into()))?;
         let request_class = Class::get("VNRecognizeTextRequest")
             .ok_or_else(|| OcrError::Unavailable("Apple Vision is unavailable".into()))?;
         let array_class = Class::get("NSArray")
             .ok_or_else(|| OcrError::Unavailable("NSArray is unavailable".into()))?;
-        let dictionary_class =
-            Class::get("NSDictionary").ok_or_else(|| OcrError::Unavailable("NSDictionary is unavailable".into()))?;
+        let dictionary_class = Class::get("NSDictionary")
+            .ok_or_else(|| OcrError::Unavailable("NSDictionary is unavailable".into()))?;
 
         let data: *mut Object = msg_send![
             nsdata_class,
@@ -195,7 +196,9 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         let request: *mut Object = msg_send![request_class, alloc];
         let request: *mut Object = msg_send![request, init];
         if request.is_null() {
-            return Err(OcrError::Failed("Could not create VNRecognizeTextRequest".into()));
+            return Err(OcrError::Failed(
+                "Could not create VNRecognizeTextRequest".into(),
+            ));
         }
         // 0 = VNRequestTextRecognitionLevelAccurate, 1 = fast.
         let _: () = msg_send![request, setRecognitionLevel: 0i64];
@@ -216,7 +219,9 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         let handler: *mut Object = msg_send![handler_class, alloc];
         let handler: *mut Object = msg_send![handler, initWithData: data options: options];
         if handler.is_null() {
-            return Err(OcrError::Failed("Could not create VNImageRequestHandler".into()));
+            return Err(OcrError::Failed(
+                "Could not create VNImageRequestHandler".into(),
+            ));
         }
 
         let requests: *mut Object = msg_send![array_class, arrayWithObject: request];
@@ -287,6 +292,10 @@ unsafe fn describe_ns_error(error: *mut Object) -> String {
     CStr::from_ptr(utf8).to_string_lossy().into_owned()
 }
 
+/// macOS already rounds borderless windows through its own compositor and the
+/// webview radius matches it, so nothing has to be changed here.
+pub fn square_window_corners(_window: &tauri::WebviewWindow) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -294,7 +303,9 @@ mod tests {
     #[test]
     fn macos_autostart_path_is_stable() {
         if let Some(path) = launch_agent_path() {
-            assert!(path.to_string_lossy().ends_with("com.screenglass.app.plist"));
+            assert!(path
+                .to_string_lossy()
+                .ends_with("com.screenglass.app.plist"));
         }
     }
 }

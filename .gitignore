@@ -1,4 +1,4 @@
-# Rust / Tauri
+﻿# Rust / Tauri
 target/
 src-tauri/target/
 src-tauri/gen/
@@ -26,7 +26,7 @@ desktop.ini
 # Local QA leftovers (generated artefacts stay reproducible)
 qa/tmp-*
 qa/tmp-*/
-qa/screenshots/**/*.tmp.png
+qa/screenshots/
 
 # Local environment
 .env

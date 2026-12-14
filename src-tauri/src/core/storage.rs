@@ -72,8 +72,7 @@ pub fn save_temp_png(app: &AppHandle, image: &RgbaImage) -> Result<PathBuf, Stri
         .app_cache_dir()
         .unwrap_or_else(|_| std::env::temp_dir())
         .join("share");
-    fs::create_dir_all(&dir)
-        .map_err(|e| format!("Could not create the temp folder: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not create the temp folder: {e}"))?;
     // Keep only the last few shared images.
     if let Ok(entries) = fs::read_dir(&dir) {
         let mut files: Vec<_> = entries.flatten().map(|e| e.path()).collect();

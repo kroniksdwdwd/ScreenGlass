@@ -26,7 +26,11 @@ pub struct CapturePayload {
 pub fn open(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if app.state::<AppState>().overlay_open.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        if app
+            .state::<AppState>()
+            .overlay_open
+            .swap(true, std::sync::atomic::Ordering::SeqCst)
+        {
             // Overlay is already open; just focus it.
             if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
                 let _ = window.set_focus();
@@ -60,24 +64,20 @@ pub fn open(app: &AppHandle) {
                     let state = app.state::<AppState>();
                     let mut slot = state.capture.lock().unwrap();
                     *slot = Some(CaptureSession {
-                        image: outcome.image,
                         monitors: outcome.monitors,
                         origin_x: outcome.origin_x,
                         origin_y: outcome.origin_y,
                         width: outcome.width,
                         height: outcome.height,
                         png_data_url: data_url,
-                        captured_at: std::time::Instant::now(),
                         capture_ms: outcome.capture_ms,
                         backend: outcome.backend,
                     });
                 }
 
                 if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
-                    let _ = window.set_position(PhysicalPosition::new(
-                        outcome.origin_x,
-                        outcome.origin_y,
-                    ));
+                    let _ = window
+                        .set_position(PhysicalPosition::new(outcome.origin_x, outcome.origin_y));
                     let _ = window.set_size(PhysicalSize::new(outcome.width, outcome.height));
                     let _ = window.set_always_on_top(true);
                     let _ = window.show();

@@ -1,10 +1,10 @@
-//! Clipboard access built on `arboard` (Win32 / Cocoa / X11 / Wayland).
+﻿//! Clipboard access built on `arboard` (Win32 / Cocoa / X11 / Wayland).
 
 use arboard::{Clipboard, ImageData};
 use image::RgbaImage;
 
 pub fn copy_image(img: &RgbaImage) -> Result<(), String> {
-    let mut clipboard = Clipboard::new().map_err(|e| clipboard_error(e))?;
+    let mut clipboard = Clipboard::new().map_err(clipboard_error)?;
     let bytes = img.as_raw().clone();
     clipboard
         .set_image(ImageData {
@@ -12,26 +12,26 @@ pub fn copy_image(img: &RgbaImage) -> Result<(), String> {
             height: img.height() as usize,
             bytes: std::borrow::Cow::Owned(bytes),
         })
-        .map_err(|e| clipboard_error(e))?;
+        .map_err(clipboard_error)?;
     Ok(())
 }
 
 pub fn copy_text(text: &str) -> Result<(), String> {
-    let mut clipboard = Clipboard::new().map_err(|e| clipboard_error(e))?;
+    let mut clipboard = Clipboard::new().map_err(clipboard_error)?;
     clipboard
         .set_text(text.to_string())
-        .map_err(|e| clipboard_error(e))?;
+        .map_err(clipboard_error)?;
     Ok(())
 }
 
 pub fn read_text() -> Result<String, String> {
-    let mut clipboard = Clipboard::new().map_err(|e| clipboard_error(e))?;
-    clipboard.get_text().map_err(|e| clipboard_error(e))
+    let mut clipboard = Clipboard::new().map_err(clipboard_error)?;
+    clipboard.get_text().map_err(clipboard_error)
 }
 
 pub fn read_image_size() -> Result<(usize, usize), String> {
-    let mut clipboard = Clipboard::new().map_err(|e| clipboard_error(e))?;
-    let image = clipboard.get_image().map_err(|e| clipboard_error(e))?;
+    let mut clipboard = Clipboard::new().map_err(clipboard_error)?;
+    let image = clipboard.get_image().map_err(clipboard_error)?;
     Ok((image.width, image.height))
 }
 
