@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "screenglass"
 version = "0.1.0"
 description = "Fast cross-platform screenshot, OCR and translation desktop application"

@@ -20,18 +20,22 @@ jobs:
             os: windows-latest
             target: x86_64-pc-windows-msvc
             portable: ScreenGlass-Windows-x64-Portable.zip
+            bundles: nsis
           - name: Linux x86_64
             os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             portable: ScreenGlass-Linux-x64-Portable.tar.gz
+            bundles: deb,rpm,appimage
           - name: macOS arm64
             os: macos-latest
             target: aarch64-apple-darwin
             portable: ScreenGlass-macOS-arm64-Portable.tar.gz
+            bundles: app,dmg
           - name: macOS x86_64
             os: macos-15-intel
             target: x86_64-apple-darwin
             portable: ScreenGlass-macOS-x86_64-Portable.tar.gz
+            bundles: app,dmg
 
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +66,7 @@ jobs:
       - run: npm ci
 
       - name: Build bundles
-        run: npx tauri build --target ${{ matrix.target }}
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
       - name: Package portable archive (Windows)
         if: runner.os == 'Windows'
