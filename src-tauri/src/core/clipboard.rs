@@ -38,9 +38,9 @@ pub fn read_image_size() -> Result<(usize, usize), String> {
 fn clipboard_error(err: arboard::Error) -> String {
     #[cfg(target_os = "linux")]
     {
-        return format!(
+        format!(
             "Clipboard is unavailable ({err}). Make sure an X11 or Wayland session is running and xclip/wl-clipboard is installed."
-        );
+        )
     }
     #[cfg(not(target_os = "linux"))]
     {

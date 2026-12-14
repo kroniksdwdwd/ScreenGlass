@@ -33,6 +33,10 @@ pub fn crop(img: &RgbaImage, x: u32, y: u32, w: u32, h: u32) -> Result<RgbaImage
 }
 
 /// Downscale so the image fits into `max_w` x `max_h` while keeping the aspect.
+///
+/// Windows and macOS OCR downscale large captures before recognition; Linux
+/// hands the PNG to Tesseract, so the helper is exercised by tests only there.
+#[allow(dead_code)]
 pub fn resize_max(img: &RgbaImage, max_w: u32, max_h: u32) -> RgbaImage {
     if img.width() <= max_w && img.height() <= max_h {
         return img.clone();
