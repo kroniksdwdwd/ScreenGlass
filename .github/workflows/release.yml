@@ -92,25 +92,6 @@ jobs:
             "src-tauri/target/${{ matrix.target }}/release/bundle/macos/ScreenGlass.app" \
             "ScreenGlass-${{ matrix.target }}.zip"
 
-      - name: Checksums (Linux, macOS)
-        if: runner.os != 'Windows'
-        run: |
-          if [ "$RUNNER_OS" = "macOS" ]; then
-            shasum -a 256 *.dmg *.zip *.tar.gz 2>/dev/null >> SHA256SUMS.txt || true
-          else
-            sha256sum *.deb *.rpm *.AppImage *.tar.gz 2>/dev/null >> SHA256SUMS.txt || true
-          fi
-
-      - name: Checksums (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $files = @(Get-ChildItem -File | Where-Object { $_.Extension -in '.exe', '.zip' })
-          $files += @(Get-ChildItem "src-tauri/target/*/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue)
-          $files | ForEach-Object {
-            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Out-File -Append -Encoding utf8 SHA256SUMS.txt
-
       - uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -121,6 +102,27 @@ jobs:
             *.rpm
             *.AppImage
             src-tauri/target/*/release/bundle/nsis/*.exe
-            SHA256SUMS.txt
           generate_release_notes: true
           draft: false
+
+  checksums:
+    name: SHA256 checksums
+    needs: release
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download every release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ github.ref_name }}" --dir dist --repo "${{ github.repository }}"
+
+      - name: Write SHA256SUMS.txt
+        run: |
+          cd dist
+          find . -maxdepth 1 -type f ! -name "SHA256SUMS.txt" -printf "%f\n" | sort |
+            xargs -r sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/SHA256SUMS.txt --clobber --repo "${{ github.repository }}"
