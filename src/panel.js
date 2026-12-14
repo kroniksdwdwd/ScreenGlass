@@ -1,0 +1,440 @@
+/* ScreenGlass tray panel + settings. */
+(function () {
+  const { invoke, listen, isTauri } = window.SG;
+
+  // Each language is written in its own language (autonym), never translated.
+  const LANGUAGES = [
+    ["en", "English"],
+    ["ru", "Русский"],
+    ["uk", "Українська"],
+    ["de", "Deutsch"],
+    ["fr", "Français"],
+    ["es", "Español"],
+    ["it", "Italiano"],
+    ["pt", "Português"],
+    ["pl", "Polski"],
+    ["tr", "Türkçe"],
+    ["zh-CN", "中文"],
+    ["ja", "日本語"],
+    ["ko", "한국어"],
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const state = { settings: null, app: null, env: null, candidate: null, recording: false };
+
+  // ------------------------------------------------------------------ views
+  function setView(name) {
+    document.querySelectorAll(".view").forEach((view) => {
+      view.classList.toggle("hidden", view.id !== "view-" + name);
+    });
+    if (name === "settings") refreshEnvironment();
+    if (name === "language") renderLanguages();
+    if (name === "tray") loadSettings();
+  }
+
+  document.querySelectorAll("[data-view]").forEach((el) => {
+    el.addEventListener("click", () => setView(el.dataset.view));
+  });
+
+  function toast(message, kind) {
+    const existing = document.querySelector(".toast");
+    if (existing) existing.remove();
+    const el = document.createElement("div");
+    el.className = "toast" + (kind ? " " + kind : "");
+    el.textContent = message;
+    $("panel").appendChild(el);
+    setTimeout(() => el.remove(), kind === "err" ? 7000 : 4200);
+  }
+
+  function setStatus(text, kind) {
+    $("status-text").textContent = text;
+    const chip = $("status-chip");
+    chip.classList.toggle("error", kind === "error");
+    chip.classList.toggle("warn", kind === "warn");
+  }
+
+  function showError(message) {
+    $("error-text").textContent = message;
+    $("error-banner").classList.remove("hidden");
+    setStatus("Error", "error");
+    setTimeout(() => $("error-banner").classList.add("hidden"), 9000);
+  }
+
+  // --------------------------------------------------------------- settings
+  async function loadSettings() {
+    try {
+      const [settings, app] = await Promise.all([invoke("get_settings"), invoke("app_info")]);
+      state.settings = settings;
+      state.app = app;
+      applySettings(settings, app);
+    } catch (err) {
+      showError("Could not load settings: " + err);
+    }
+  }
+
+  function applySettings(settings, app) {
+    state.settings = settings;
+    const hotkey = prettyHotkey(settings.hotkey);
+    $("hotkey-hint").textContent = hotkey;
+    $("settings-hotkey").textContent = hotkey;
+    $("language-hint").textContent = languageLabel(settings.translate_target);
+    setSwitch($("autostart-switch"), settings.autostart);
+    setSwitch($("switch-autostart"), settings.autostart);
+    setSwitch($("switch-beautify"), settings.beautify);
+    setSwitch($("switch-copy"), settings.copy_after_save);
+    $("select-format").value = settings.image_format;
+    $("select-ocr").value = settings.ocr_language;
+    buildTargetSelect(settings.translate_target);
+    if (app) {
+      $("footer-version").textContent = `${app.name} ${app.version}`;
+      $("footer-platform").textContent = `${app.platform} · ${app.arch}`;
+      $("about-version").textContent = `${app.version} (Tauri ${app.tauri_version})`;
+      setStatus("Running");
+    }
+    loadSaveDir();
+  }
+
+  function prettyHotkey(hotkey) {
+    return hotkey
+      .split("+")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((part) => {
+        if (part.length === 1) return part.toUpperCase();
+        const map = { alt: "Alt", ctrl: "Ctrl", control: "Ctrl", shift: "Shift", super: "Super", cmd: "Cmd", meta: "Meta" };
+        return map[part.toLowerCase()] || part.charAt(0).toUpperCase() + part.slice(1);
+      })
+      .join(" + ");
+  }
+
+  function languageLabel(code) {
+    const found = LANGUAGES.find(([c]) => c.toLowerCase() === String(code).toLowerCase());
+    return found ? found[1] : code;
+  }
+
+  function setSwitch(el, on) {
+    if (!el) return;
+    el.setAttribute("aria-checked", on ? "true" : "false");
+  }
+
+  async function loadSaveDir() {
+    try {
+      const dir = await invoke("save_directory");
+      $("save-dir").textContent = dir || "Pictures/ScreenGlass";
+    } catch {
+      $("save-dir").textContent = "Pictures/ScreenGlass";
+    }
+  }
+
+  async function patchSettings(patch) {
+    const next = { ...state.settings, ...patch };
+    try {
+      const saved = await invoke("update_settings", { settings: next });
+      state.settings = saved;
+      applySettings(saved, state.app);
+      return true;
+    } catch (err) {
+      toast(String(err), "err");
+      applySettings(state.settings, state.app);
+      return false;
+    }
+  }
+
+  function bindSwitch(el, onChange) {
+    if (!el) return;
+    el.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const next = el.getAttribute("aria-checked") !== "true";
+      setSwitch(el, next);
+      onChange(next);
+    });
+  }
+
+  // ------------------------------------------------------------------ tray
+  $("action-capture").addEventListener("click", async () => {
+    try {
+      await invoke("hide_panel");
+      await invoke("start_capture");
+    } catch (err) {
+      showError(String(err));
+    }
+  });
+
+  $("action-quit").addEventListener("click", () => invoke("quit_app"));
+  $("btn-quit-settings").addEventListener("click", () => invoke("quit_app"));
+
+  $("action-autostart").addEventListener("click", async () => {
+    if (!state.settings) return;
+    const next = !state.settings.autostart;
+    try {
+      const saved = await invoke("set_autostart", { enabled: next });
+      state.settings = saved;
+      applySettings(saved, state.app);
+      toast(next ? "Autostart enabled" : "Autostart disabled", "ok");
+    } catch (err) {
+      showError(String(err));
+    }
+  });
+
+  bindSwitch($("switch-autostart"), async (next) => {
+    try {
+      const saved = await invoke("set_autostart", { enabled: next });
+      state.settings = saved;
+      applySettings(saved, state.app);
+      toast(next ? "Autostart enabled" : "Autostart disabled", "ok");
+    } catch (err) {
+      setSwitch($("switch-autostart"), !next);
+      toast(String(err), "err");
+    }
+  });
+
+  bindSwitch($("switch-beautify"), (next) => patchSettings({ beautify: next }));
+  bindSwitch($("switch-copy"), (next) => patchSettings({ copy_after_save: next }));
+
+  $("select-format").addEventListener("change", (e) => {
+    patchSettings({ image_format: e.target.value });
+  });
+  $("select-ocr").addEventListener("change", (e) => {
+    patchSettings({ ocr_language: e.target.value });
+  });
+
+  function buildTargetSelect(selected) {
+    const select = $("select-target");
+    select.innerHTML = "";
+    LANGUAGES.forEach(([code, label]) => {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = label;
+      if (code.toLowerCase() === String(selected).toLowerCase()) option.selected = true;
+      select.appendChild(option);
+    });
+  }
+
+  $("select-target").addEventListener("change", async (e) => {
+    try {
+      const saved = await invoke("set_translation_language", { language: e.target.value });
+      state.settings = saved;
+      applySettings(saved, state.app);
+      toast("Translation language: " + languageLabel(e.target.value), "ok");
+    } catch (err) {
+      toast(String(err), "err");
+    }
+  });
+
+  // -------------------------------------------------------------- hotkey UI
+  function keyNameFromEvent(event) {
+    const code = event.code || "";
+    if (code.startsWith("Key")) return code.slice(3).toUpperCase();
+    if (code.startsWith("Digit")) return code.slice(5);
+    if (/^F\d{1,2}$/.test(code)) return code;
+    const named = {
+      Space: "Space",
+      Enter: "Enter",
+      Tab: "Tab",
+      Backquote: "Backquote",
+      Minus: "Minus",
+      Equal: "Equal",
+      BracketLeft: "BracketLeft",
+      BracketRight: "BracketRight",
+      Backslash: "Backslash",
+      Semicolon: "Semicolon",
+      Quote: "Quote",
+      Comma: "Comma",
+      Period: "Period",
+      Slash: "Slash",
+      ArrowUp: "ArrowUp",
+      ArrowDown: "ArrowDown",
+      ArrowLeft: "ArrowLeft",
+      ArrowRight: "ArrowRight",
+      Home: "Home",
+      End: "End",
+      PageUp: "PageUp",
+      PageDown: "PageDown",
+      Insert: "Insert",
+      Delete: "Delete",
+    };
+    if (named[code]) return named[code];
+    if (event.key && event.key.length === 1) return event.key.toUpperCase();
+    return null;
+  }
+
+  const recorder = $("hotkey-recorder");
+  const recorderLabel = $("hotkey-recorder-label");
+  const hotkeyMessage = $("hotkey-message");
+  const saveHotkeyBtn = $("btn-hotkey-save");
+
+  function startRecording() {
+    state.recording = true;
+    state.candidate = null;
+    recorder.classList.add("recording");
+    recorder.classList.remove("ready", "error");
+    recorderLabel.textContent = "Press a combination…";
+    hotkeyMessage.textContent = "Use a modifier: Alt, Ctrl, Shift or Super.";
+    saveHotkeyBtn.disabled = true;
+    recorder.focus();
+  }
+
+  recorder.addEventListener("click", startRecording);
+  recorder.addEventListener("focus", () => {
+    if (!state.recording && !state.candidate) startRecording();
+  });
+
+  recorder.addEventListener("keydown", (event) => {
+    if (!state.recording) {
+      startRecording();
+      return;
+    }
+    event.preventDefault();
+    if (event.key === "Escape" && !event.altKey && !event.ctrlKey) {
+      state.recording = false;
+      recorder.classList.remove("recording");
+      recorderLabel.textContent = state.settings ? prettyHotkey(state.settings.hotkey) : "Alt+Q";
+      return;
+    }
+
+    const mods = [];
+    if (event.ctrlKey) mods.push("Ctrl");
+    if (event.altKey) mods.push("Alt");
+    if (event.shiftKey) mods.push("Shift");
+    if (event.metaKey) mods.push("Super");
+
+    const key = keyNameFromEvent(event);
+    if (!key) {
+      recorderLabel.textContent = mods.length ? mods.join(" + ") + " + …" : "Press a combination…";
+      return;
+    }
+    if (mods.length === 0) {
+      recorder.classList.add("error");
+      recorderLabel.textContent = key;
+      hotkeyMessage.textContent = "At least one modifier is required: Alt, Ctrl, Shift or Super.";
+      saveHotkeyBtn.disabled = true;
+      state.candidate = null;
+      return;
+    }
+
+    state.candidate = [...mods, key].join("+");
+    recorder.classList.remove("error");
+    recorder.classList.add("ready");
+    recorderLabel.textContent = prettyHotkey(state.candidate);
+    hotkeyMessage.textContent = "Press Save to apply the shortcut.";
+    saveHotkeyBtn.disabled = false;
+  });
+
+  saveHotkeyBtn.addEventListener("click", async () => {
+    if (!state.candidate) return;
+    try {
+      const saved = await invoke("set_hotkey", { accelerator: state.candidate });
+      state.settings = saved;
+      state.recording = false;
+      state.candidate = null;
+      recorder.classList.remove("recording", "ready");
+      saveHotkeyBtn.disabled = true;
+      applySettings(saved, state.app);
+      toast("Hotkey: " + prettyHotkey(saved.hotkey), "ok");
+      setView("tray");
+    } catch (err) {
+      recorder.classList.add("error");
+      hotkeyMessage.textContent = String(err);
+    }
+  });
+
+  // --------------------------------------------------------------- language
+  function renderLanguages() {
+    const list = $("lang-list");
+    list.innerHTML = "";
+    const active = state.settings ? state.settings.translate_target : "ru";
+    LANGUAGES.forEach(([code, label]) => {
+      const item = document.createElement("button");
+      item.className = "lang-item" + (code.toLowerCase() === String(active).toLowerCase() ? " active" : "");
+      item.innerHTML = `
+        <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none">
+          <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>${label}</span><span class="code">${code}</span>`;
+      item.addEventListener("click", async () => {
+        try {
+          const saved = await invoke("set_translation_language", { language: code });
+          state.settings = saved;
+          applySettings(saved, state.app);
+          renderLanguages();
+          toast("Translate to: " + label, "ok");
+        } catch (err) {
+          toast(String(err), "err");
+        }
+      });
+      list.appendChild(item);
+    });
+  }
+
+  // ------------------------------------------------------------ environment
+  async function refreshEnvironment() {
+    try {
+      const env = await invoke("get_environment");
+      state.env = env;
+      $("env-platform").textContent = `${env.platform} ${env.arch}`;
+      $("env-session").textContent = `${env.session.session_type} · ${env.session.display_server}`;
+      $("env-backend").textContent = env.capture_backend;
+      $("env-ocr").textContent = env.ocr_engine;
+      $("env-portal").textContent = env.session.portal_available ? "available" : "not used";
+      $("env-pipewire").textContent = env.session.pipewire_available ? "available" : "not used";
+      $("env-permission").textContent = env.permissions.granted ? "allowed" : "denied";
+
+      const hints = [env.session.note, env.hotkey_note].concat(env.notes || []);
+      if (!env.permissions.granted && env.permissions.hint) hints.unshift(env.permissions.hint);
+      $("env-note").textContent = hints.filter(Boolean).join(" • ");
+      $("hotkey-note").textContent = env.hotkey_note || "";
+
+      $("btn-permission").classList.toggle("hidden", !env.permissions.can_request);
+      $("btn-permission").disabled = !env.permissions.can_request;
+
+      if (!env.permissions.granted) setStatus("No access", "warn");
+      else if (!env.hotkey_supported) setStatus("Tray mode", "warn");
+      else setStatus("Running");
+      if (!env.permissions.granted) showError(env.permissions.hint || "No screen access");
+    } catch (err) {
+      $("env-note").textContent = "Could not read system state: " + err;
+    }
+  }
+
+  $("btn-refresh-env").addEventListener("click", refreshEnvironment);
+  $("btn-permission").addEventListener("click", async () => {
+    try {
+      await invoke("request_screen_permission");
+      toast("Permission request sent. Restart the app if the system asks for it.", "ok");
+      setTimeout(refreshEnvironment, 800);
+    } catch (err) {
+      toast(String(err), "err");
+    }
+  });
+
+  $("btn-github").addEventListener("click", () => invoke("open_url", { url: "https://github.com/kroniksdwdwd/ScreenGlass" }));
+  $("btn-releases").addEventListener("click", () =>
+    invoke("open_url", { url: "https://github.com/kroniksdwdwd/ScreenGlass/releases" })
+  );
+
+  // ---------------------------------------------------------------- events
+  listen("panel:view", (view) => setView(view || "tray"));
+  listen("settings-changed", (settings) => applySettings(settings, state.app));
+  listen("capture-error", (message) => showError(String(message)));
+
+  // Lightweight refresh whenever the panel gets focus again.
+  window.addEventListener("focus", () => {
+    if (!$("view-settings").classList.contains("hidden")) refreshEnvironment();
+    loadSettings();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !state.recording) {
+      const settingsOpen = !$("view-settings").classList.contains("hidden");
+      if (settingsOpen) setView("tray");
+      else invoke("hide_panel");
+    }
+  });
+
+  // ------------------------------------------------------------------- init
+  loadSettings();
+  if (!isTauri) {
+    setStatus("Preview");
+    $("footer-platform").textContent = "Browser preview";
+  }
+})();

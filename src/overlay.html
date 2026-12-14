@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost" />
+  <title>ScreenGlass Overlay</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="bg"></canvas>
+    <canvas id="ui"></canvas>
+  </div>
+
+  <div class="hint-pill" id="hint">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <span>Drag to select an area</span>
+    <span class="hint-sep"></span>
+    <kbd>Esc</kbd><span>cancel</span>
+  </div>
+
+  <div class="loading" id="loading"><span class="spinner"></span><span>Capturing screen&hellip;</span></div>
+
+  <div class="toolbar hidden" id="toolbar">
+    <div class="group">
+      <button class="tool active" data-tool="select" title="Select (V)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 3.5 18.5 11l-5.8 1.5L10 19 5 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool" data-tool="pen" title="Pen (P)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 20h4l10-10a2.3 2.3 0 0 0-3.2-3.2L4.8 16.8 4 20Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m13.5 8.5 2 2" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button class="tool" data-tool="arrow" title="Arrow (A)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 19 19 5M19 5h-6.5M19 5v6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool" data-tool="text" title="Text (T)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M12 6v13M9 19h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <span class="divider"></span>
+
+    <div class="group colors" id="colors">
+      <button class="swatch active" data-color="#3B7DED" style="--c:#3B7DED"></button>
+      <button class="swatch" data-color="#E0453E" style="--c:#E0453E"></button>
+      <button class="swatch" data-color="#F5A524" style="--c:#F5A524"></button>
+      <button class="swatch" data-color="#2FA36B" style="--c:#2FA36B"></button>
+      <button class="swatch" data-color="#171A21" style="--c:#171A21"></button>
+    </div>
+
+    <div class="thickness">
+      <input type="range" id="thickness" min="2" max="14" value="4" />
+      <span id="thickness-value">4</span>
+    </div>
+
+    <span class="divider"></span>
+
+    <div class="group">
+      <button class="tool" id="btn-undo" title="Undo (Ctrl+Z)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M9 7 5 11l4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 11h8.5a5.5 5.5 0 0 1 0 11H10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tool" id="btn-redo" title="Redo (Ctrl+Y)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="m15 7 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 11h-8.5a5.5 5.5 0 0 0 0 11H14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <span class="divider"></span>
+
+    <div class="group">
+      <button class="tool accent" id="btn-ocr" title="Recognise text (Enter)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8.5 12h7M12 9.5v6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tool accent" id="btn-translate" title="Translate (Ctrl+Enter)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h8M8 4v2c0 3.6-1.6 6.3-4 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M5.5 11c1.4 2.4 3.3 3.8 5.5 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m12.5 20 4-10 4 10M14 17h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <span class="divider"></span>
+
+    <div class="group">
+      <button class="tool" id="btn-copy" title="Copy (Ctrl+C)">
+        <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="2.4" stroke="currentColor" stroke-width="1.6"/><path d="M15 6.2V5.4A1.4 1.4 0 0 0 13.6 4H5.4A1.4 1.4 0 0 0 4 5.4v8.2A1.4 1.4 0 0 0 5.4 15h.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="tool" id="btn-save" title="Save (Ctrl+S)">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 4.8h11L19.2 8v11.2H5V4.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 4.8v5h7v-5M8.5 19v-4.6h7V19" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="tool" id="btn-share" title="Share">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="17.5" cy="6" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="6.5" cy="12" r="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="18" r="2.6" stroke="currentColor" stroke-width="1.6"/><path d="m8.8 10.7 6.4-3.4M8.8 13.3l6.4 3.4" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+
+    <span class="divider"></span>
+
+    <button class="tool close" id="btn-close" title="Close (Esc)">
+      <svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <aside class="side-panel hidden" id="side-panel">
+    <header class="side-head">
+      <div class="side-title">
+        <span class="badge" id="panel-badge">OCR</span>
+        <span id="panel-meta" class="meta">&mdash;</span>
+      </div>
+      <button class="icon-btn" id="panel-close" title="Close">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="side-body">
+      <p class="side-label">Recognised text</p>
+      <pre class="text-box" id="ocr-text">&mdash;</pre>
+      <div class="side-actions">
+        <button class="btn-mini" id="btn-copy-text">Copy text</button>
+        <button class="btn-mini" id="btn-retranslate">Translate</button>
+      </div>
+      <div class="translation hidden" id="translation">
+        <p class="side-label">Translation <span id="translation-target">ru</span></p>
+        <pre class="text-box alt" id="translation-text">&mdash;</pre>
+        <div class="side-actions">
+          <button class="btn-mini" id="btn-copy-translation">Copy translation</button>
+          <button class="btn-mini hidden" id="btn-cover">Hide on image</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast-host" id="toasts"></div>
+
+  <div class="text-editor hidden" id="text-editor">
+    <textarea id="text-input" rows="1" placeholder="Text&hellip;"></textarea>
+  </div>
+
+  <script src="bridge.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

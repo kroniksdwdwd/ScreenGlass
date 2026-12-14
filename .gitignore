@@ -1,0 +1,33 @@
+# Rust / Tauri
+target/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+*.pdb
+*.hprof
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local QA leftovers (generated artefacts stay reproducible)
+qa/tmp-*
+qa/tmp-*/
+qa/screenshots/**/*.tmp.png
+
+# Local environment
+.env
+.env.local

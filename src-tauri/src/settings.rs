@@ -1,0 +1,137 @@
+use std::fs;
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Manager};
+
+pub const DEFAULT_HOTKEY: &str = "Alt+Q";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// Global hotkey accelerator, e.g. `Alt+Q`.
+    pub hotkey: String,
+    /// Google Translate target language code.
+    pub translate_target: String,
+    /// Preferred OCR language (`auto` lets the OS decide).
+    pub ocr_language: String,
+    /// Launch ScreenGlass when the user signs in.
+    pub autostart: bool,
+    /// Copy result to clipboard after saving.
+    pub copy_after_save: bool,
+    /// Export format: `png` or `jpeg`.
+    pub image_format: String,
+    /// Add padding / rounded corners / shadow on export.
+    pub beautify: bool,
+    /// UI language: `ru` or `en`.
+    pub ui_language: String,
+    /// Custom save directory (falls back to the Pictures folder).
+    pub save_dir: Option<String>,
+    /// Whether the tray icon opens the glass panel on left click.
+    pub panel_on_left_click: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            hotkey: DEFAULT_HOTKEY.to_string(),
+            translate_target: "ru".to_string(),
+            ocr_language: "auto".to_string(),
+            autostart: false,
+            copy_after_save: false,
+            image_format: "png".to_string(),
+            beautify: false,
+            ui_language: "ru".to_string(),
+            save_dir: None,
+            panel_on_left_click: true,
+        }
+    }
+}
+
+impl Settings {
+    pub fn normalize(&mut self) {
+        if self.hotkey.trim().is_empty() {
+            self.hotkey = DEFAULT_HOTKEY.to_string();
+        }
+        if self.image_format != "png" && self.image_format != "jpeg" {
+            self.image_format = "png".to_string();
+        }
+        if self.translate_target.trim().is_empty() {
+            self.translate_target = "ru".to_string();
+        }
+        if self.ui_language != "en" {
+            self.ui_language = "ru".to_string();
+        }
+        if self.ocr_language.trim().is_empty() {
+            self.ocr_language = "auto".to_string();
+        }
+    }
+}
+
+pub fn settings_path(app: &AppHandle) -> PathBuf {
+    app.path()
+        .app_config_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join("settings.json")
+}
+
+pub fn load(app: &AppHandle) -> Settings {
+    let path = settings_path(app);
+    let mut settings: Settings = match fs::read_to_string(&path) {
+        Ok(raw) => serde_json::from_str(&raw).unwrap_or_default(),
+        Err(_) => Settings::default(),
+    };
+    settings.normalize();
+    settings
+}
+
+pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    let path = settings_path(app);
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(|e| format!("Could not create the settings folder: {e}"))?;
+    }
+    let json = serde_json::to_string_pretty(settings)
+        .map_err(|e| format!("Could not serialise settings: {e}"))?;
+    fs::write(&path, json).map_err(|e| format!("Could not save settings: {e}"))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_match_contract() {
+        let s = Settings::default();
+        assert_eq!(s.hotkey, "Alt+Q");
+        assert_eq!(s.translate_target, "ru");
+        assert_eq!(s.image_format, "png");
+        assert!(!s.autostart);
+    }
+
+    #[test]
+    fn normalize_repairs_invalid_values() {
+        let mut s = Settings {
+            hotkey: "   ".into(),
+            image_format: "bmp".into(),
+            translate_target: "".into(),
+            ui_language: "de".into(),
+            ocr_language: "".into(),
+            ..Settings::default()
+        };
+        s.normalize();
+        assert_eq!(s.hotkey, "Alt+Q");
+        assert_eq!(s.image_format, "png");
+        assert_eq!(s.translate_target, "ru");
+        assert_eq!(s.ui_language, "ru");
+        assert_eq!(s.ocr_language, "auto");
+    }
+
+    #[test]
+    fn partial_json_is_upgraded_with_defaults() {
+        let s: Settings = serde_json::from_str(r#"{"hotkey":"Ctrl+Shift+5"}"#).unwrap();
+        assert_eq!(s.hotkey, "Ctrl+Shift+5");
+        assert_eq!(s.translate_target, "ru");
+        assert_eq!(s.image_format, "png");
+    }
+}
