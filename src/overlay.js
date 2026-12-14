@@ -155,7 +155,23 @@
     } catch (_) {
       S.settings = null;
     }
-    const payload = await invoke("get_capture_payload");
+    let payload = await invoke("get_capture_payload");
+    if (!payload && !isTauri && window.SG.mockScreenshot) {
+      // Browser preview: paint the mock desktop so the overlay and the
+      // translation cover can be reviewed without Tauri.
+      const width = Math.max(640, Math.round(window.innerWidth * S.dpr));
+      const height = Math.max(480, Math.round(window.innerHeight * S.dpr));
+      payload = {
+        width,
+        height,
+        origin_x: 0,
+        origin_y: 0,
+        monitors: [],
+        image: window.SG.mockScreenshot(width, height),
+        backend: "Mock desktop",
+        capture_ms: 0,
+      };
+    }
     if (payload) applyPayload(payload);
     listen("capture-ready", (p) => applyPayload(p));
     listen("settings-changed", (settings) => {
