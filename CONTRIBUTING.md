@@ -32,8 +32,8 @@ All four must pass. CI runs the same commands on Windows, Linux and macOS.
   global hotkeys on Wayland), say so in the UI and in the docs.
 - User-facing strings are English; language names are written in their own
   language (autonyms).
-- Pixel-art assets must be produced with `qa/scripts/make-icon.ps1` from
-  `qa/assets/icon-source.png` so every size stays crisp.
+- The app icon must be produced with `qa/scripts/make-icon.ps1` (corner-bracket
+  mark) and applied with `npx tauri icon qa/assets/icon-source.png`.
 
 ## Commit style
 

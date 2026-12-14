@@ -93,7 +93,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     #[allow(unused_mut)]
     let mut builder = TrayIconBuilder::with_id(TRAY_ID).icon(icon.clone());
     // Template images follow the macOS menu bar appearance; other platforms
-    // keep the coloured pixel icon.
+    // keep the light glass tile with the blue corner-bracket mark.
     #[cfg(target_os = "macos")]
     {
         builder = builder.icon_templated(icon);

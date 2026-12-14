@@ -48,14 +48,17 @@ Artifacts: `.deb`, `.rpm` and `.AppImage` under
 
 ## Icons
 
-The icon is pixel art: a 16Г—16 grid upscaled with nearest-neighbour. Regenerate
-it from the reference image with:
+The app icon is the same corner-bracket mark that is drawn inside the panel: a light
+glass tile (`#ffffff` → `#dce8fb`) with four rounded blue brackets (`#5f93d8`).
+Regenerate the source PNG and the README logo with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File qa/scripts/make-icon.ps1
-npx tauri icon app-icon.png
-powershell -ExecutionPolicy Bypass -File qa/scripts/make-icon.ps1 -PixelsOnly
+npx tauri icon qa/assets/icon-source.png
 ```
+
+The script writes `qa/assets/icon-source.png` (1024×1024) and `docs/logo.png` (512×512);
+`tauri icon` then produces `.ico`, `.icns` and the png set in `src-tauri/icons/`.
 
 ## Checks
 

@@ -1,14 +1,45 @@
-# ScreenGlass
+<div align="center">
+  <img src="docs/logo.png" width="128" alt="ScreenGlass logo" />
 
-Fast cross-platform screenshot, OCR and translation desktop application built with Rust and Tauri v2.
+  <h1>ScreenGlass</h1>
 
-One shared frontend (HTML5 / CSS3 / vanilla JS / Canvas / SVG) runs on Windows, macOS and Linux.
-Screenshots are captured natively per platform, annotations stay in the canvas (WYSIWYG), and only
-the final crop is encoded, recognised and saved in Rust.
+  <p>
+    <b>Your screen. Your text. No uploads.</b><br />
+    A native cross-platform screenshot tool with region capture, annotations, on-device OCR and
+    translation that lands right on top of the original words, built with Rust and Tauri&nbsp;v2.
+  </p>
 
-[![CI](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/ci.yml/badge.svg)](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/ci.yml)
-[![Code quality](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/code-quality.yml/badge.svg)](https://github.com/kroniksdwdwd/ScreenGlass/actions/workflows/code-quality.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+  ![release](https://img.shields.io/badge/release-v0.1.0-2ea043)
+  ![license](https://img.shields.io/badge/license-MIT-blue)
+  ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3b7ded)
+  ![language](https://img.shields.io/badge/language-Rust-orange)
+  ![telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)
+
+  <br /><br />
+
+  <a href="https://github.com/kroniksdwdwd/ScreenGlass/releases/latest">
+    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.0-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/kroniksdwdwd/ScreenGlass">
+    <img src="https://img.shields.io/badge/SOURCE-GitHub-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Source code" />
+  </a>
+
+  <br /><br />
+
+  <sub>Free to use · Open source · No telemetry · Windows 10/11 · macOS · Linux</sub>
+</div>
+
+---
+
+ScreenGlass is a small native capture tool for people who live in screenshots: press `Alt + Q`,
+drag a region, and everything you need is already there — annotation tools, OCR of the selected
+area, and a translation painted over the original text like Google Translate does for images.
+
+The same frontend (HTML5 / CSS3 / vanilla JS / Canvas / SVG) runs everywhere; capture, OCR and file
+handling are native Rust backends behind one identical Tauri command surface per platform.
+Screenshots never leave your machine — OCR is local, and translation uploads only the recognised
+text.
 
 ![ScreenGlass panel](docs/screenshots/panel.png)
 
@@ -21,21 +52,27 @@ the final crop is encoded, recognised and saved in Rust.
 - **Global hotkey** `Alt + Q` opens the overlay from any application.
 - **Full-screen transparent overlay** with region selection, resizable handles and keyboard nudging.
 - **Annotations**: pen, arrow, text, five colours, adjustable stroke width, undo/redo.
+- **Blur** sensitive parts before saving or sharing.
 - **OCR** of the selected region — Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
-- **Translation** of the recognised text (Google translate endpoint, 13 target languages).
+  Runs locally; the screenshot is never uploaded.
+- **Translation in place** — each recognised line is translated separately and drawn over the line
+  it came from on a translucent blurred plate, while the side panel keeps the original.
+- **13 target languages**, names always written in their own language (English, Русский,
+  Українська, Deutsch, Français, Español, Italiano, Português, Polski, Türkçe, 中文, 日本語, 한국어).
 - **Copy** the annotated image, the recognised text or its translation to the clipboard.
-- **Save** as PNG/JPEG into `Pictures/ScreenGlass` with an optional beautified glass frame.
-- **Tray menu** and a matching glass panel: capture, settings, hotkey, translation language, autostart, quit.
+- **Save** as PNG/JPEG into `Pictures/ScreenGlass`, optionally with a beautified glass frame.
+- **Glass tray panel**: capture, settings, hotkey, translation language, autostart, quit. Drag it by
+  the header, hide it with the “—” button, real transparent corners.
 - **Autostart at login** implemented natively on all three platforms (no shell wrappers).
 - Single shared UI, identical on Windows, macOS and Linux.
 
-## Install
+## Download
 
 | Platform | Artifact |
 | --- | --- |
-| Windows 10/11 | `ScreenGlass-Setup.exe` (NSIS) or `ScreenGlass-Portable.zip` |
-| macOS 11+ | `ScreenGlass.dmg`, `ScreenGlass-macOS.zip`, `ScreenGlass-macOS-Portable.tar.gz` |
-| Linux | `ScreenGlass_0.1.0_amd64.deb`, `.rpm`, `ScreenGlass_0.1.0_amd64.AppImage`, `ScreenGlass-Linux-Portable.tar.gz` |
+| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.0-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
+| macOS 10.15+ | `1-macOS-arm64-…` / `1-macOS-x86_64-…` — `.dmg`, `.zip`, `Portable.tar.gz` |
+| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.0.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
 [docs/MACOS_INSTALLATION.md](docs/MACOS_INSTALLATION.md) (Gatekeeper, quarantine, Screen Recording).
@@ -44,8 +81,10 @@ Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLA
 
 ```bash
 npm install
-npm run tauri dev          # development
-npm run tauri build        # production bundles
+npm run dev            # development (tauri dev)
+npm run build          # production bundles
+npm run test:frontend  # frontend contract tests
+cargo test --manifest-path src-tauri/Cargo.toml --all-targets
 ```
 
 Requirements and per-OS packages are documented in [docs/BUILDING.md](docs/BUILDING.md).
@@ -55,8 +94,11 @@ Linux additionally needs X11/Wayland development headers:
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
   libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
   libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev \
-  libwayland-dev libegl-dev libclang-dev pkg-config
+  libwayland-dev libegl-dev libgbm-dev libdrm-dev libclang-dev pkg-config
 ```
+
+The app icon is generated from the corner-bracket mark by `qa/scripts/make-icon.ps1` and applied with
+`npx tauri icon qa/assets/icon-source.png`.
 
 ## Platform support
 
@@ -89,6 +131,12 @@ A second launch forwards its arguments to the running instance.
 OCR runs locally on your machine. Translation sends *only the recognised text* of the selected region to
 `translate.googleapis.com`; the screenshot itself is never uploaded. Settings are stored in the Tauri
 config directory, screenshots in `Pictures/ScreenGlass`.
+
+## Status
+
+Windows is tested on real hardware (Windows 11 25H2). macOS and Linux builds are compiled and tested in
+CI on every push, but have not been smoke-tested on real hardware yet — reports are welcome in Issues.
+macOS builds are unsigned; Windows SmartScreen and Gatekeeper will ask for confirmation.
 
 ## QA
 
