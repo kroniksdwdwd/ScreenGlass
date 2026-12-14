@@ -1,4 +1,4 @@
-﻿//! Clipboard access built on `arboard` (Win32 / Cocoa / X11 / Wayland).
+//! Clipboard access built on `arboard` (Win32 / Cocoa / X11 / Wayland).
 
 use arboard::{Clipboard, ImageData};
 use image::RgbaImage;

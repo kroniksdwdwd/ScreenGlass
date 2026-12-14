@@ -1,4 +1,4 @@
-﻿# ScreenGlass desktop QA capture.
+# ScreenGlass desktop QA capture.
 #
 # Drives the real application with synthetic input and records the desktop with
 # GDI (an external mechanism, not the app's own canvas).

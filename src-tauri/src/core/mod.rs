@@ -1,4 +1,4 @@
-﻿pub mod capture;
+pub mod capture;
 pub mod clipboard;
 pub mod drawing;
 pub mod ocr;

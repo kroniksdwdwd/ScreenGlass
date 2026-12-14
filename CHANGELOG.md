@@ -4,6 +4,34 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-14
+
+### Added
+
+- In-place, line-by-line translation: every recognised line is translated on its own and
+  painted over the original words on a blurred glass plate, Google-Translate style, with the
+  font auto-fitted to the line. The side panel still keeps the original and the translation.
+- The overlay now re-runs OCR and translation automatically after the selection is moved or
+  resized, and stale results are discarded instead of covering the old region.
+- Panel window controls: the header drags the window, a “—” button hides the panel to the tray,
+  and the panel has real transparent corners.
+- New corner-bracket application icon (the same mark as the in-app logo) used by the app, the
+  tray, the installer and the README; generated reproducibly by `qa/scripts/make-icon.ps1`.
+- README redesigned with a centred logo, release/platform badges, download and source buttons,
+  and fresh screenshots.
+
+### Changed
+
+- Release assets carry a platform prefix and the version so the Releases page is ordered
+  `1-macOS-*`, `2-Linux-*`, `3-Windows-*`; `SHA256SUMS.txt` is computed once from the final
+  published assets.
+- The release workflow builds only the bundles each platform actually ships.
+
+### Fixed
+
+- `rustfmt` formatting of the line-translation guard (CI code-quality job).
+- Status and warnings are shown in the panel subtitle now that the header chip became a button.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

@@ -1,4 +1,4 @@
-﻿//! Linux backend.
+//! Linux backend.
 //!
 //! * X11: capture through `xcap` (XCB + RandR), global hotkeys through the
 //!   X11 key grab used by `tauri-plugin-global-shortcut`.

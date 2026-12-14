@@ -1,4 +1,4 @@
-﻿//! macOS backend: ScreenCaptureKit/CoreGraphics capture (through `xcap`),
+//! macOS backend: ScreenCaptureKit/CoreGraphics capture (through `xcap`),
 //! Apple Vision text recognition, and a per-user LaunchAgent for autostart.
 
 use std::ffi::{c_void, CStr};

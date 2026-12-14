@@ -1,4 +1,4 @@
-﻿//! Windows backend: DXGI desktop duplication (through `xcap`), Windows.Media.Ocr
+//! Windows backend: DXGI desktop duplication (through `xcap`), Windows.Media.Ocr
 //! for text recognition, registry Run key for autostart.
 
 use std::process::Command;

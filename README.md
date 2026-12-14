@@ -9,7 +9,7 @@
     translation that lands right on top of the original words, built with Rust and Tauri&nbsp;v2.
   </p>
 
-  ![release](https://img.shields.io/badge/release-v0.1.0-2ea043)
+  ![release](https://img.shields.io/badge/release-v0.1.1-2ea043)
   ![license](https://img.shields.io/badge/license-MIT-blue)
   ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3b7ded)
   ![language](https://img.shields.io/badge/language-Rust-orange)
@@ -18,7 +18,7 @@
   <br /><br />
 
   <a href="https://github.com/kroniksdwdwd/ScreenGlass/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.0-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
+    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.1-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
   </a>
   &nbsp;
   <a href="https://github.com/kroniksdwdwd/ScreenGlass">
@@ -27,18 +27,18 @@
 
   <br /><br />
 
-  <sub>Free to use · Open source · No telemetry · Windows 10/11 · macOS · Linux</sub>
+  <sub>Free to use В· Open source В· No telemetry В· Windows 10/11 В· macOS В· Linux</sub>
 </div>
 
 ---
 
 ScreenGlass is a small native capture tool for people who live in screenshots: press `Alt + Q`,
-drag a region, and everything you need is already there — annotation tools, OCR of the selected
+drag a region, and everything you need is already there вЂ” annotation tools, OCR of the selected
 area, and a translation painted over the original text like Google Translate does for images.
 
 The same frontend (HTML5 / CSS3 / vanilla JS / Canvas / SVG) runs everywhere; capture, OCR and file
 handling are native Rust backends behind one identical Tauri command surface per platform.
-Screenshots never leave your machine — OCR is local, and translation uploads only the recognised
+Screenshots never leave your machine вЂ” OCR is local, and translation uploads only the recognised
 text.
 
 ![ScreenGlass panel](docs/screenshots/panel.png)
@@ -53,16 +53,16 @@ text.
 - **Full-screen transparent overlay** with region selection, resizable handles and keyboard nudging.
 - **Annotations**: pen, arrow, text, five colours, adjustable stroke width, undo/redo.
 - **Blur** sensitive parts before saving or sharing.
-- **OCR** of the selected region — Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
+- **OCR** of the selected region вЂ” Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
   Runs locally; the screenshot is never uploaded.
-- **Translation in place** — each recognised line is translated separately and drawn over the line
+- **Translation in place** вЂ” each recognised line is translated separately and drawn over the line
   it came from on a translucent blurred plate, while the side panel keeps the original.
-- **13 target languages**, names always written in their own language (English, Русский,
-  Українська, Deutsch, Français, Español, Italiano, Português, Polski, Türkçe, 中文, 日本語, 한국어).
+- **13 target languages**, names always written in their own language (English, Р СѓСЃСЃРєРёР№,
+  РЈРєСЂР°С—РЅСЃСЊРєР°, Deutsch, FranГ§ais, EspaГ±ol, Italiano, PortuguГЄs, Polski, TГјrkГ§e, дё­ж–‡, ж—Ґжњ¬иЄћ, н•њкµ­м–ґ).
 - **Copy** the annotated image, the recognised text or its translation to the clipboard.
 - **Save** as PNG/JPEG into `Pictures/ScreenGlass`, optionally with a beautified glass frame.
 - **Glass tray panel**: capture, settings, hotkey, translation language, autostart, quit. Drag it by
-  the header, hide it with the “—” button, real transparent corners.
+  the header, hide it with the вЂњвЂ”вЂќ button, real transparent corners.
 - **Autostart at login** implemented natively on all three platforms (no shell wrappers).
 - Single shared UI, identical on Windows, macOS and Linux.
 
@@ -70,9 +70,9 @@ text.
 
 | Platform | Artifact |
 | --- | --- |
-| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.0-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
-| macOS 10.15+ | `1-macOS-arm64-…` / `1-macOS-x86_64-…` — `.dmg`, `.zip`, `Portable.tar.gz` |
-| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.0.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
+| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.1-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
+| macOS 10.15+ | `1-macOS-arm64-вЂ¦` / `1-macOS-x86_64-вЂ¦` вЂ” `.dmg`, `.zip`, `Portable.tar.gz` |
+| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.1.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
 [docs/MACOS_INSTALLATION.md](docs/MACOS_INSTALLATION.md) (Gatekeeper, quarantine, Screen Recording).
@@ -105,7 +105,7 @@ The app icon is generated from the corner-bracket mark by `qa/scripts/make-icon.
 | Area | Windows | macOS | Linux (X11) | Linux (Wayland) |
 | --- | --- | --- | --- | --- |
 | Capture | DXGI Desktop Duplication (`xcap`) | ScreenCaptureKit (`xcap`) | XCB/RandR (`xcap`) | XDG Desktop Portal + PipeWire |
-| Global hotkey | `RegisterHotKey` | Carbon `RegisterEventHotKey` | X11 key grab | Not available — bind `screenglass --capture` |
+| Global hotkey | `RegisterHotKey` | Carbon `RegisterEventHotKey` | X11 key grab | Not available вЂ” bind `screenglass --capture` |
 | OCR | Windows.Media.Ocr | Apple Vision | Tesseract | Tesseract |
 | Autostart | `HKCU\...\Run` | LaunchAgent | `~/.config/autostart` | `~/.config/autostart` |
 
@@ -135,7 +135,7 @@ config directory, screenshots in `Pictures/ScreenGlass`.
 ## Status
 
 Windows is tested on real hardware (Windows 11 25H2). macOS and Linux builds are compiled and tested in
-CI on every push, but have not been smoke-tested on real hardware yet — reports are welcome in Issues.
+CI on every push, but have not been smoke-tested on real hardware yet вЂ” reports are welcome in Issues.
 macOS builds are unsigned; Windows SmartScreen and Gatekeeper will ask for confirmation.
 
 ## QA
@@ -145,5 +145,5 @@ Measured results, screenshots and known issues live in [qa/TEST_REPORT.md](qa/TE
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Bundled pixel fonts (Pixelify Sans, Silkscreen) are licensed under the
+MIT вЂ” see [LICENSE](LICENSE). Bundled pixel fonts (Pixelify Sans, Silkscreen) are licensed under the
 SIL Open Font License 1.1; their licenses are in `src/assets/fonts/`.
