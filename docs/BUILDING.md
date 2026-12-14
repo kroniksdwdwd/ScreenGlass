@@ -38,7 +38,7 @@ confirmation; signing requires `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
   libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
   libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev \
-  libwayland-dev libegl-dev libclang-dev pkg-config
+  libwayland-dev libegl-dev libgbm-dev libdrm-dev libclang-dev pkg-config
 npm install
 npm run tauri build
 ```

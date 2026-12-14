@@ -45,7 +45,7 @@ jobs:
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf \
             build-essential curl wget file libssl-dev libxdo-dev \
             libxcb1-dev libxrandr-dev libdbus-1-dev libpipewire-0.3-dev \
-            libwayland-dev libegl-dev libclang-dev pkg-config
+            libwayland-dev libegl-dev libgbm-dev libdrm-dev libclang-dev pkg-config
 
       - uses: actions/setup-node@v4
         with:
