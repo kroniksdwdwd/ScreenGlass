@@ -201,10 +201,10 @@
       ctx.beginPath();
       ctx.rect(sel.x, sel.y, sel.w, sel.h);
       ctx.clip();
-      drawShapes(ctx);
       if (S.cover && S.cover.visible && sameRect(S.cover.rect, sel)) {
         ctx.drawImage(S.cover.canvas, sel.x, sel.y, sel.w, sel.h);
       }
+      drawShapes(ctx);
       ctx.restore();
 
       drawSelection(ctx, sel);
@@ -595,10 +595,10 @@
       ctx.rect(0, 0, out.width, out.height);
       ctx.clip();
       ctx.translate(-rect.x, -rect.y);
-      drawShapes(ctx);
       if (S.cover && S.cover.visible && sameRect(S.cover.rect, rect)) {
         ctx.drawImage(S.cover.canvas, rect.x, rect.y, rect.w, rect.h);
       }
+      drawShapes(ctx);
       ctx.restore();
     }
     return out;

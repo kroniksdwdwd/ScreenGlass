@@ -1,8 +1,8 @@
-# Building from source
+﻿# Building from source
 
 ## Requirements
 
-- Rust 1.77+ (`rustup default stable`)
+- Rust 1.85+ (`rustup default stable`)
 - Node.js 20+ and npm
 - The Tauri v2 system dependencies for your platform
 
@@ -48,7 +48,7 @@ Artifacts: `.deb`, `.rpm` and `.AppImage` under
 
 ## Icons
 
-The icon is pixel art: a 16×16 grid upscaled with nearest-neighbour. Regenerate
+The icon is pixel art: a 16Г—16 grid upscaled with nearest-neighbour. Regenerate
 it from the reference image with:
 
 ```powershell
