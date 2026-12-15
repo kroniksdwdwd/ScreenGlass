@@ -6,6 +6,12 @@ All notable changes to ScreenGlass are documented here. The format follows
 
 ## [0.1.5] - 2026-12-15
 
+### Added
+
+- **Translation language picker in the translation window.** A button next to *Hide on image*
+  opens the full language list upward; choosing a language saves it and immediately re-translates
+  the current region on the image.
+
 ### Fixed
 
 - **Print Screen can be bound as the capture hotkey.** Chromium on Windows does not send a

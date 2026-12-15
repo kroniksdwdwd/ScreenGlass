@@ -11,6 +11,23 @@
   const HANDLE = 8; // css px
   const MIN_SELECTION = 6; // css px
 
+  // Same list as the settings panel, written as autonyms (never translated).
+  const LANGUAGES = [
+    ["en", "English"],
+    ["ru", "Русский"],
+    ["uk", "Українська"],
+    ["de", "Deutsch"],
+    ["fr", "Français"],
+    ["es", "Español"],
+    ["it", "Italiano"],
+    ["pt", "Português"],
+    ["pl", "Polski"],
+    ["tr", "Türkçe"],
+    ["zh-CN", "中文"],
+    ["ja", "日本語"],
+    ["ko", "한국어"],
+  ];
+
   const S = {
     payload: null,
     dpr: window.devicePixelRatio || 1,
@@ -187,8 +204,11 @@
     if (payload) applyPayload(payload);
     listen("capture-ready", (p) => applyPayload(p));
     listen("settings-changed", (settings) => {
-      if (settings) S.settings = settings;
+      if (!settings) return;
+      S.settings = settings;
+      syncLanguageLabel();
     });
+    buildLanguageMenu();
   }
 
   // ---------------------------------------------------------------- render
@@ -915,6 +935,92 @@
     await translateCurrent();
   }
 
+  function languageLabel(code) {
+    const key = String(code || "ru").toLowerCase();
+    const found = LANGUAGES.find(([c]) => c.toLowerCase() === key);
+    return found ? found[1] : String(code || "ru");
+  }
+
+  function activeTarget() {
+    return S.settings ? S.settings.translate_target : "ru";
+  }
+
+  function buildLanguageMenu() {
+    const menu = $("lang-menu");
+    if (!menu.childElementCount) {
+      LANGUAGES.forEach(([code, label]) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "lang-option";
+        option.dataset.code = code;
+        option.setAttribute("role", "option");
+        option.textContent = label;
+        option.addEventListener("click", () => chooseLanguage(code));
+        menu.appendChild(option);
+      });
+    }
+    // Fixed positioning keeps the menu above the scrolling side panel.
+    if (menu.parentElement !== document.body) document.body.appendChild(menu);
+    syncLanguageLabel();
+  }
+
+  function syncLanguageLabel() {
+    const target = activeTarget();
+    $("language-label").textContent = languageLabel(target);
+    document.querySelectorAll(".lang-option").forEach((option) => {
+      const active = option.dataset.code.toLowerCase() === String(target).toLowerCase();
+      option.classList.toggle("active", active);
+      option.setAttribute("aria-selected", active ? "true" : "false");
+    });
+  }
+
+  function closeLanguageMenu() {
+    const menu = $("lang-menu");
+    if (!menu) return;
+    menu.classList.add("hidden");
+    $("btn-language").classList.remove("open");
+    $("btn-language").setAttribute("aria-expanded", "false");
+  }
+
+  function openLanguageMenu() {
+    buildLanguageMenu();
+    const button = $("btn-language");
+    const menu = $("lang-menu");
+    menu.classList.remove("hidden");
+    button.classList.add("open");
+    button.setAttribute("aria-expanded", "true");
+    // Open upward: the bottom edge sits just above the button, aligned right.
+    const rect = button.getBoundingClientRect();
+    const space = Math.max(120, rect.top - 15);
+    menu.style.maxHeight = `${Math.min(244, space)}px`;
+    menu.style.left = "auto";
+    menu.style.top = "auto";
+    menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+    menu.style.bottom = `${Math.max(8, window.innerHeight - rect.top + 7)}px`;
+    const active = menu.querySelector(".lang-option.active");
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+
+  async function chooseLanguage(code) {
+    closeLanguageMenu();
+    const label = languageLabel(code);
+    $("language-label").textContent = label;
+    try {
+      const saved = await invoke("set_translation_language", { language: code });
+      if (saved) S.settings = saved;
+      syncLanguageLabel();
+      toast("Translate to: " + label, "ok");
+    } catch (err) {
+      toast(String(err), "err");
+      return;
+    }
+    // Restart the translation with the new target, on the image as well.
+    if (S.ocrText && !$("translation").classList.contains("hidden")) {
+      $("translation-target").textContent = languageLabel(activeTarget());
+      translateCurrent();
+    }
+  }
+
   async function translateCurrent() {
     if (!S.ocrText) {
       toast("Run OCR first", "info");
@@ -995,6 +1101,7 @@
   }
 
   function hideSidePanel() {
+    closeLanguageMenu();
     $("side-panel").classList.add("hidden");
   }
 
@@ -1090,6 +1197,26 @@
 
   $("btn-retranslate").addEventListener("click", translateCurrent);
 
+  $("btn-language").addEventListener("click", (event) => {
+    event.stopPropagation();
+    if ($("lang-menu").classList.contains("hidden")) openLanguageMenu();
+    else closeLanguageMenu();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest("#lang-menu") || event.target.closest("#btn-language")) return;
+    closeLanguageMenu();
+  });
+
+  // Keep the menu anchored above the button when the window is resized.
+  window.addEventListener("resize", () => {
+    if (!$("lang-menu").classList.contains("hidden")) openLanguageMenu();
+  });
+
+  // The menu is fixed, so close it instead of letting it drift when the
+  // panel body scrolls.
+  document.querySelector(".side-body").addEventListener("scroll", closeLanguageMenu, { passive: true });
+
   $("btn-cover").addEventListener("click", () => {
     if (!S.cover) return;
     S.cover.visible = !S.cover.visible;
@@ -1102,6 +1229,10 @@
     if (event.key === "Escape") {
       if (S.editing) {
         closeTextEditor(false);
+        return;
+      }
+      if (!$("lang-menu").classList.contains("hidden")) {
+        closeLanguageMenu();
         return;
       }
       if (!$("side-panel").classList.contains("hidden")) {

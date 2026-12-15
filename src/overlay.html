@@ -120,6 +120,13 @@
         <div class="side-actions">
           <button class="btn-mini" id="btn-copy-translation">Copy translation</button>
           <button class="btn-mini hidden" id="btn-cover">Hide on image</button>
+          <div class="lang-picker">
+            <button class="btn-mini lang-btn" id="btn-language" type="button" aria-haspopup="listbox" aria-expanded="false" title="Translation language">
+              <span id="language-label">Русский</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none"><path d="m6 15 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="lang-menu hidden" id="lang-menu" role="listbox" aria-label="Translation language"></div>
+          </div>
         </div>
       </div>
     </div>

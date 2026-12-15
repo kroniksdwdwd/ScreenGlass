@@ -1,6 +1,12 @@
 # ScreenGlass 0.1.5
 
-Print Screen now works as the capture hotkey.
+Print Screen now works as the capture hotkey, and the translation window can switch languages.
+
+## Added
+
+- **Language picker in the translation window.** A button to the right of *Hide on image* opens
+  the full language list upward. Picking a language saves it and re-translates the current region
+  right away, both in the panel and on the image.
 
 ## Fixed
 
