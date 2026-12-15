@@ -183,7 +183,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
   position: fixed;
   top: 18px;
   right: 18px;
-  width: 352px;
+  width: 392px;
   max-height: calc(100% - 36px);
   display: flex;
   flex-direction: column;
@@ -274,9 +274,10 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .text-box.alt { border-color: rgba(59, 125, 237, 0.28); background: rgba(59, 125, 237, 0.07); }
 
-.side-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.side-actions { display: flex; gap: 5px; flex-wrap: nowrap; }
+.side-actions .btn-mini { white-space: nowrap; padding: 5px 8px; }
 .lang-picker { position: relative; margin-left: auto; }
-.lang-btn { display: inline-flex; align-items: center; gap: 6px; }
+.lang-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .lang-btn svg { opacity: 0.6; transition: transform 0.16s ease; }
 .lang-btn.open svg { transform: rotate(180deg); }
 .lang-menu {
