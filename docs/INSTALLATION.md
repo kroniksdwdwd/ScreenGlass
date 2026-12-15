@@ -25,20 +25,20 @@ Applications, then allow it in System Settings → Privacy & Security.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./ScreenGlass_0.1.2_amd64.deb
+sudo apt install ./ScreenGlass_0.1.3_amd64.deb
 ```
 
 ### Fedora / openSUSE
 
 ```bash
-sudo dnf install ./ScreenGlass-0.1.2-1.x86_64.rpm
+sudo dnf install ./ScreenGlass-0.1.3-1.x86_64.rpm
 ```
 
 ### AppImage (any distribution)
 
 ```bash
-chmod +x ScreenGlass_0.1.2_amd64.AppImage
-./ScreenGlass_0.1.2_amd64.AppImage
+chmod +x ScreenGlass_0.1.3_amd64.AppImage
+./ScreenGlass_0.1.3_amd64.AppImage
 ```
 
 ### Portable archive

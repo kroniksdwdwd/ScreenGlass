@@ -9,7 +9,7 @@
     translation that lands right on top of the original words, built with Rust and Tauri&nbsp;v2.
   </p>
 
-  ![release](https://img.shields.io/badge/release-v0.1.2-2ea043)
+  ![release](https://img.shields.io/badge/release-v0.1.3-2ea043)
   ![license](https://img.shields.io/badge/license-MIT-blue)
   ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3b7ded)
   ![language](https://img.shields.io/badge/language-Rust-orange)
@@ -18,7 +18,7 @@
   <br /><br />
 
   <a href="https://github.com/kroniksdwdwd/ScreenGlass/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.2-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
+    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.3-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
   </a>
   &nbsp;
   <a href="https://github.com/kroniksdwdwd/ScreenGlass">
@@ -72,9 +72,9 @@ text.
 
 | Platform | Artifact |
 | --- | --- |
-| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.2-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
+| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.3-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
 | macOS 10.15+ | `1-macOS-arm64-…` / `1-macOS-x86_64-…` — `.dmg`, `.zip`, `Portable.tar.gz` |
-| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.2.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
+| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.3.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
 [docs/MACOS_INSTALLATION.md](docs/MACOS_INSTALLATION.md) (Gatekeeper, quarantine, Screen Recording).

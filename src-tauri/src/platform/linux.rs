@@ -362,8 +362,21 @@ fn which(binary: &str) -> Option<PathBuf> {
     None
 }
 
+/// The AppImage runtime puts its own `usr/lib` on `LD_LIBRARY_PATH`, and that
+/// leaks into every child process. The distro `tesseract` then loads the
+/// bundled OpenSSL and aborts with "version `OPENSSL_3.3.0' not found" on Arch
+/// and SteamOS. Start the helper with the loader variables removed so it uses
+/// the system libraries it was built against.
+fn tesseract_command(binary: &PathBuf) -> Command {
+    let mut command = Command::new(binary);
+    for variable in ["LD_LIBRARY_PATH", "LD_PRELOAD"] {
+        command.env_remove(variable);
+    }
+    command
+}
+
 fn tesseract_languages(binary: &PathBuf) -> Vec<String> {
-    Command::new(binary)
+    tesseract_command(binary)
         .arg("--list-langs")
         .output()
         .ok()
@@ -422,7 +435,7 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
     img.save_with_format(&file, image::ImageFormat::Png)
         .map_err(|e| OcrError::Failed(format!("Could not save the image: {e}")))?;
 
-    let output = Command::new(&binary)
+    let output = tesseract_command(&binary)
         .arg(&file)
         .arg("stdout")
         .arg("-l")
@@ -558,5 +571,19 @@ mod tests {
     fn permission_hint_mentions_portal_on_wayland() {
         let hint = permission_hint("");
         assert!(!hint.is_empty());
+    }
+
+    #[test]
+    fn tesseract_ignores_appimage_library_path() {
+        // The AppImage exports its own usr/lib through LD_LIBRARY_PATH; the
+        // system tesseract must not inherit it or it loads the bundled OpenSSL.
+        let command = tesseract_command(&PathBuf::from("/usr/bin/tesseract"));
+        let removed: Vec<&str> = command
+            .get_envs()
+            .filter(|(_, value)| value.is_none())
+            .filter_map(|(key, _)| key.to_str())
+            .collect();
+        assert!(removed.contains(&"LD_LIBRARY_PATH"));
+        assert!(removed.contains(&"LD_PRELOAD"));
     }
 }

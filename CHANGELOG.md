@@ -4,6 +4,16 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-15
+
+### Fixed
+
+- OCR on Linux AppImages no longer fails with `version 'OPENSSL_3.3.0' not found`.
+  The AppImage exports its own `usr/lib` through `LD_LIBRARY_PATH`, and that leaked into
+  the `tesseract` child process, so the distro binary loaded the bundled OpenSSL and
+  refused to start on SteamOS, Arch and other rolling releases. Tesseract is now spawned
+  with a clean loader environment and uses the system libraries it was built against.
+
 ## [0.1.2] - 2026-12-14
 
 ### Fixed
