@@ -41,8 +41,6 @@ handling are native Rust backends behind one identical Tauri command surface per
 Screenshots never leave your machine — OCR is local, and translation uploads only the recognised
 text.
 
-![ScreenGlass panel](docs/screenshots/panel.png)
-
 | Selection overlay | OCR + in-place translation |
 | --- | --- |
 | ![Selection overlay](docs/screenshots/overlay.png) | ![OCR and translation](docs/screenshots/translation.png) |
