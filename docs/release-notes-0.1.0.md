@@ -75,4 +75,4 @@ Get-FileHash <file> -Algorithm SHA256  # Windows PowerShell
 - Code signing is not configured: Windows SmartScreen and macOS Gatekeeper will ask for
   confirmation.
 
-**Full changelog:** https://github.com/kroniksdwdwd/ScreenGlass/commits/v0.1.0
+**Full changelog:** https://github.com/mreclick/ScreenGlass/commits/v0.1.0

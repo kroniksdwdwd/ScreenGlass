@@ -70,4 +70,4 @@ Get-FileHash <file> -Algorithm SHA256  # Windows PowerShell
   recognised text is sent.
 - No code signing: Windows SmartScreen and macOS Gatekeeper will ask for confirmation.
 
-**Full changelog:** https://github.com/kroniksdwdwd/ScreenGlass/commits/v0.1.1
+**Full changelog:** https://github.com/mreclick/ScreenGlass/commits/v0.1.1
