@@ -4,6 +4,22 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-15
+
+### Added
+
+- **Single-key hotkeys.** `Delete`, `Insert`, `Home`, `End`, `Page Up/Down`, `Print Screen`,
+  `Scroll Lock`, `Pause`, `F1`–`F24`, the arrow keys and the media/volume keys can now be bound
+  on their own, without a modifier. Combinations still work for any key, and letters and digits
+  still require Alt, Ctrl, Shift or Super so they cannot get in the way of typing. A single-key
+  hotkey is grabbed system-wide, so the key reaches ScreenGlass instead of the focused app while
+  it is bound.
+
+### Changed
+
+- The hotkey recorder names every key properly (`Print Screen`, `Page Up`, `Num Add`, media
+  keys) and explains why a bare letter or digit is rejected.
+
 ## [0.1.3] - 2026-12-15
 
 ### Fixed

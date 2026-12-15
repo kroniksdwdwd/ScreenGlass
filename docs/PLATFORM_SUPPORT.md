@@ -23,6 +23,12 @@ The backend is chosen automatically — there is no manual backend switch.
 | Linux X11 | Yes, X11 key grab. |
 | Linux Wayland | **Not possible.** Wayland does not let applications grab global keys. Bind `screenglass --capture` in GNOME/KDE keyboard settings, or use the tray menu. |
 
+Combinations need a modifier (Alt, Ctrl, Shift or Super). Single keys are accepted for `F1`–`F24`,
+`Delete`, `Insert`, `Home`, `End`, `Page Up/Down`, `Print Screen`, `Scroll Lock`, `Pause`, the
+arrows and media/volume keys; letters and digits still need a modifier. A single-key hotkey is
+grabbed system-wide, so while it is bound the key reaches ScreenGlass instead of the focused
+application.
+
 ## OCR
 
 | Platform | Engine |

@@ -125,15 +125,71 @@
     loadSaveDir();
   }
 
+  const KEY_NAMES = {
+    delete: "Delete",
+    del: "Delete",
+    insert: "Insert",
+    ins: "Insert",
+    home: "Home",
+    end: "End",
+    pageup: "Page Up",
+    pagedown: "Page Down",
+    printscreen: "Print Screen",
+    prtsc: "Print Screen",
+    scrolllock: "Scroll Lock",
+    pause: "Pause",
+    pausebreak: "Pause",
+    arrowup: "Up",
+    arrowdown: "Down",
+    arrowleft: "Left",
+    arrowright: "Right",
+    space: "Space",
+    enter: "Enter",
+    tab: "Tab",
+    esc: "Esc",
+    escape: "Esc",
+    backspace: "Backspace",
+    capslock: "CapsLock",
+    numlock: "NumLock",
+    num0: "Num0",
+    num1: "Num1",
+    num2: "Num2",
+    num3: "Num3",
+    num4: "Num4",
+    num5: "Num5",
+    num6: "Num6",
+    num7: "Num7",
+    num8: "Num8",
+    num9: "Num9",
+    numadd: "NumAdd",
+    numsubtract: "NumSubtract",
+    nummultiply: "NumMultiply",
+    numdivide: "NumDivide",
+    numdecimal: "NumDecimal",
+    numenter: "NumEnter",
+    numequal: "NumEqual",
+    mediaplay: "MediaPlay",
+    mediapause: "MediaPause",
+    mediaplaypause: "MediaPlayPause",
+    mediastop: "MediaStop",
+    medianext: "MediaNext",
+    mediaprev: "MediaPrev",
+    volumeup: "VolumeUp",
+    volumedown: "VolumeDown",
+    volumemute: "VolumeMute",
+  };
+
   function prettyHotkey(hotkey) {
     return hotkey
       .split("+")
       .map((part) => part.trim())
       .filter(Boolean)
       .map((part) => {
-        if (part.length === 1) return part.toUpperCase();
-        const map = { alt: "Alt", ctrl: "Ctrl", control: "Ctrl", shift: "Shift", super: "Super", cmd: "Cmd", meta: "Meta" };
-        return map[part.toLowerCase()] || part.charAt(0).toUpperCase() + part.slice(1);
+        const key = part.toLowerCase();
+        if (key.length === 1) return part.toUpperCase();
+        if (/^f\d{1,2}$/.test(key)) return key.toUpperCase();
+        const mods = { alt: "Alt", ctrl: "Ctrl", control: "Ctrl", shift: "Shift", super: "Super", meta: "Meta", cmd: "Cmd" };
+        return mods[key] || KEY_NAMES[key] || part.charAt(0).toUpperCase() + part.slice(1);
       })
       .join(" + ");
   }
@@ -258,6 +314,7 @@
     if (code.startsWith("Key")) return code.slice(3).toUpperCase();
     if (code.startsWith("Digit")) return code.slice(5);
     if (/^F\d{1,2}$/.test(code)) return code;
+    if (/^Numpad\d$/.test(code)) return "Num" + code.slice(6);
     const named = {
       Space: "Space",
       Enter: "Enter",
@@ -283,11 +340,56 @@
       PageDown: "PageDown",
       Insert: "Insert",
       Delete: "Delete",
+      PrintScreen: "PrintScreen",
+      ScrollLock: "ScrollLock",
+      Pause: "Pause",
+      Backspace: "Backspace",
+      CapsLock: "CapsLock",
+      NumLock: "NumLock",
+      NumpadAdd: "NumAdd",
+      NumpadSubtract: "NumSubtract",
+      NumpadMultiply: "NumMultiply",
+      NumpadDivide: "NumDivide",
+      NumpadDecimal: "NumDecimal",
+      NumpadEnter: "NumEnter",
+      NumpadEqual: "NumEqual",
+      MediaPlayPause: "MediaPlayPause",
+      MediaStop: "MediaStop",
+      MediaTrackNext: "MediaNext",
+      MediaTrackPrevious: "MediaPrev",
+      AudioVolumeUp: "VolumeUp",
+      AudioVolumeDown: "VolumeDown",
+      AudioVolumeMute: "VolumeMute",
     };
     if (named[code]) return named[code];
     if (event.key && event.key.length === 1) return event.key.toUpperCase();
     return null;
   }
+
+  // Bare keys are only accepted when they do not produce text.
+  const SINGLE_KEYS = new Set([
+    "Delete",
+    "Insert",
+    "Home",
+    "End",
+    "PageUp",
+    "PageDown",
+    "PrintScreen",
+    "ScrollLock",
+    "Pause",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "MediaPlayPause",
+    "MediaStop",
+    "MediaNext",
+    "MediaPrev",
+    "VolumeUp",
+    "VolumeDown",
+    "VolumeMute",
+    ...Array.from({ length: 24 }, (_, i) => "F" + (i + 1)),
+  ]);
 
   const recorder = $("hotkey-recorder");
   const recorderLabel = $("hotkey-recorder-label");
@@ -299,8 +401,9 @@
     state.candidate = null;
     recorder.classList.add("recording");
     recorder.classList.remove("ready", "error");
-    recorderLabel.textContent = "Press a combination…";
-    hotkeyMessage.textContent = "Use a modifier: Alt, Ctrl, Shift or Super.";
+    recorderLabel.textContent = "Press a key or combination…";
+    hotkeyMessage.textContent =
+      "Alt/Ctrl/Shift/Super + key, or a single key such as Print Screen, Delete or F8.";
     saveHotkeyBtn.disabled = true;
     recorder.focus();
   }
@@ -331,13 +434,14 @@
 
     const key = keyNameFromEvent(event);
     if (!key) {
-      recorderLabel.textContent = mods.length ? mods.join(" + ") + " + …" : "Press a combination…";
+      recorderLabel.textContent = mods.length ? mods.join(" + ") + " + …" : "Press a key or combination…";
       return;
     }
-    if (mods.length === 0) {
+    if (mods.length === 0 && !SINGLE_KEYS.has(key)) {
       recorder.classList.add("error");
       recorderLabel.textContent = key;
-      hotkeyMessage.textContent = "At least one modifier is required: Alt, Ctrl, Shift or Super.";
+      hotkeyMessage.textContent =
+        "Letters and digits need a modifier. Single keys work for F1–F24, Delete, Insert, Home, End, Page Up/Down, Print Screen, Scroll Lock, Pause, arrows and media keys — the key is then captured system-wide.";
       saveHotkeyBtn.disabled = true;
       state.candidate = null;
       return;
