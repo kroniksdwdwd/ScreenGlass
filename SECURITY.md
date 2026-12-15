@@ -9,7 +9,7 @@
 ## Reporting a vulnerability
 
 Open a private report through GitHub Security Advisories
-(<https://github.com/kroniksdwdwd/ScreenGlass/security/advisories/new>) instead of
+(<https://github.com/mreclick/ScreenGlass/security/advisories/new>) instead of
 a public issue. Please include the platform, version and reproduction steps.
 
 ## What ScreenGlass touches

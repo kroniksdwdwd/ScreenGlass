@@ -616,9 +616,9 @@
     }
   });
 
-  $("btn-github").addEventListener("click", () => invoke("open_url", { url: "https://github.com/kroniksdwdwd/ScreenGlass" }));
+  $("btn-github").addEventListener("click", () => invoke("open_url", { url: "https://github.com/mreclick/ScreenGlass" }));
   $("btn-releases").addEventListener("click", () =>
-    invoke("open_url", { url: "https://github.com/kroniksdwdwd/ScreenGlass/releases" })
+    invoke("open_url", { url: "https://github.com/mreclick/ScreenGlass/releases" })
   );
 
   // ---------------------------------------------------------------- events

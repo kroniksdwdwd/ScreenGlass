@@ -17,11 +17,11 @@
 
   <br /><br />
 
-  <a href="https://github.com/kroniksdwdwd/ScreenGlass/releases/latest">
+  <a href="https://github.com/mreclick/ScreenGlass/releases/latest">
     <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.4-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
   </a>
   &nbsp;
-  <a href="https://github.com/kroniksdwdwd/ScreenGlass">
+  <a href="https://github.com/mreclick/ScreenGlass">
     <img src="https://img.shields.io/badge/SOURCE-GitHub-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Source code" />
   </a>
 
