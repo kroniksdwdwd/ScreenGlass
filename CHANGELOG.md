@@ -4,6 +4,18 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-15
+
+### Fixed
+
+- **Print Screen can be bound as the capture hotkey.** Chromium on Windows does not send a
+  `keydown` event for Print Screen, so the recorder never saw the key and the candidate stayed
+  empty. The recorder now also handles `keyup` for keys that only arrive that way (Print Screen
+  and Pause).
+- Added a **Use Print Screen** shortcut under the recorder. It sets the key directly, which also
+  covers Windows 11 installations where the Snipping Tool setting swallows the key before the
+  window sees it.
+
 ## [0.1.4] - 2026-12-15
 
 ### Added

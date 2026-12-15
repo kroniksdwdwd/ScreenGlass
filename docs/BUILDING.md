@@ -16,7 +16,7 @@ npm install
 npm run tauri build
 ```
 
-Artifacts: `src-tauri\target\release\bundle\nsis\ScreenGlass_0.1.4_x64-setup.exe`
+Artifacts: `src-tauri\target\release\bundle\nsis\ScreenGlass_0.1.5_x64-setup.exe`
 and `src-tauri\target\release\screenglass.exe`.
 
 ## macOS
@@ -27,7 +27,7 @@ npm install
 npm run tauri build
 ```
 
-Artifacts: `src-tauri/target/release/bundle/dmg/ScreenGlass_0.1.4_*.dmg` and
+Artifacts: `src-tauri/target/release/bundle/dmg/ScreenGlass_0.1.5_*.dmg` and
 `.../macos/ScreenGlass.app`. Unsigned builds run after the usual Gatekeeper
 confirmation; signing requires `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`,
 `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID`.

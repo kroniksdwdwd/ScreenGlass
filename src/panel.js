@@ -413,6 +413,31 @@
     if (!state.recording && !state.candidate) startRecording();
   });
 
+  function commitKey(event, key) {
+    const mods = [];
+    if (event.ctrlKey) mods.push("Ctrl");
+    if (event.altKey) mods.push("Alt");
+    if (event.shiftKey) mods.push("Shift");
+    if (event.metaKey) mods.push("Super");
+
+    if (mods.length === 0 && !SINGLE_KEYS.has(key)) {
+      recorder.classList.add("error");
+      recorderLabel.textContent = key;
+      hotkeyMessage.textContent =
+        "Letters and digits need a modifier. Single keys work for F1–F24, Delete, Insert, Home, End, Page Up/Down, Print Screen, Scroll Lock, Pause, arrows and media keys — the key is then captured system-wide.";
+      saveHotkeyBtn.disabled = true;
+      state.candidate = null;
+      return;
+    }
+
+    state.candidate = [...mods, key].join("+");
+    recorder.classList.remove("error");
+    recorder.classList.add("ready");
+    recorderLabel.textContent = prettyHotkey(state.candidate);
+    hotkeyMessage.textContent = "Press Save to apply the shortcut.";
+    saveHotkeyBtn.disabled = false;
+  }
+
   recorder.addEventListener("keydown", (event) => {
     if (!state.recording) {
       startRecording();
@@ -437,22 +462,23 @@
       recorderLabel.textContent = mods.length ? mods.join(" + ") + " + …" : "Press a key or combination…";
       return;
     }
-    if (mods.length === 0 && !SINGLE_KEYS.has(key)) {
-      recorder.classList.add("error");
-      recorderLabel.textContent = key;
-      hotkeyMessage.textContent =
-        "Letters and digits need a modifier. Single keys work for F1–F24, Delete, Insert, Home, End, Page Up/Down, Print Screen, Scroll Lock, Pause, arrows and media keys — the key is then captured system-wide.";
-      saveHotkeyBtn.disabled = true;
-      state.candidate = null;
-      return;
-    }
+    commitKey(event, key);
+  });
 
-    state.candidate = [...mods, key].join("+");
-    recorder.classList.remove("error");
-    recorder.classList.add("ready");
-    recorderLabel.textContent = prettyHotkey(state.candidate);
-    hotkeyMessage.textContent = "Press Save to apply the shortcut.";
-    saveHotkeyBtn.disabled = false;
+  // Chromium on Windows suppresses keydown for Print Screen (and sometimes
+  // Pause), so those keys only arrive on keyup.
+  const KEYUP_ONLY = new Set(["PrintScreen", "Pause"]);
+  recorder.addEventListener("keyup", (event) => {
+    if (!state.recording) return;
+    const key = keyNameFromEvent(event);
+    if (!key || !KEYUP_ONLY.has(key)) return;
+    event.preventDefault();
+    commitKey(event, key);
+  });
+
+  $("btn-hotkey-preset").addEventListener("click", () => {
+    if (!state.recording) startRecording();
+    commitKey({ ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }, "PrintScreen");
   });
 
   saveHotkeyBtn.addEventListener("click", async () => {

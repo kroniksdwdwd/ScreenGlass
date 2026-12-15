@@ -386,6 +386,22 @@ select option { background: #fff; color: var(--text); }
 }
 .note.center { text-align: center; }
 
+.preset {
+  display: block;
+  margin: 2px auto 0;
+  padding: 3px 6px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+.preset:hover { color: var(--accent-strong); }
+
 .row-actions { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
 .row-actions.center { justify-content: center; }
 
