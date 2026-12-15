@@ -1090,6 +1090,7 @@
   }
 
   function showSidePanel(result, autoTranslate) {
+    closeLanguageMenu();
     $("side-panel").classList.remove("hidden");
     $("ocr-text").textContent = result.text || "No text found";
     $("panel-badge").textContent = "OCR";
