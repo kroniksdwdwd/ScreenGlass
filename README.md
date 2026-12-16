@@ -24,6 +24,10 @@
   <a href="https://github.com/mreclick/ScreenGlass">
     <img src="https://img.shields.io/badge/SOURCE-GitHub-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Source code" />
   </a>
+  &nbsp;
+  <a href="https://mreclick.github.io/ScreenGlass/">
+    <img src="https://img.shields.io/badge/WEBSITE-3b7ded?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open the ScreenGlass website" />
+  </a>
 
   <br /><br />
 
@@ -81,6 +85,9 @@ text.
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
 [docs/MACOS_INSTALLATION.md](docs/MACOS_INSTALLATION.md) (Gatekeeper, quarantine, Screen Recording).
+
+Downloads, screenshots, the VirusTotal report and the contact form are also available on the
+website: **[mreclick.github.io/ScreenGlass](https://mreclick.github.io/ScreenGlass/)**.
 
 ## Build from source
 
