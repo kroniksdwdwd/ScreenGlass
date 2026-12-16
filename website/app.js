@@ -3,8 +3,12 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  // Relative API paths keep the static site working from any sub-path
+  // (e.g. https://mreclick.github.io/ScreenGlass/); the Node server serves
+  // the same paths at the origin root.
   const api = async (path, options = {}) => {
-    const res = await fetch(path, {
+    const url = path.replace(/^\/+/, "");
+    const res = await fetch(url, {
       credentials: "same-origin",
       headers: options.body ? { "Content-Type": "application/json" } : undefined,
       ...options,
@@ -412,6 +416,7 @@
     user: null,
     config: { oauth: false, devLogin: true },
     messages: [],
+    staticSite: false,
   };
   let pollTimer = null;
 
@@ -434,6 +439,10 @@
   });
 
   function startGithubSignIn() {
+    if (state.staticSite) {
+      toast("GitHub sign-in and messages need the Node server deployment — see website/README.md", "err");
+      return;
+    }
     if (!state.config.oauth) {
       const dev = $("dev-login");
       dev.classList.remove("hidden");
@@ -442,7 +451,7 @@
       $("dev-login-name").focus();
       return;
     }
-    window.location.href = "/api/auth/github";
+    window.location.href = "api/auth/github";
   }
   $("btn-signin").addEventListener("click", startGithubSignIn);
   $("btn-signin-contact").addEventListener("click", startGithubSignIn);
@@ -525,10 +534,12 @@
       $("contact-user").classList.add("hidden");
       $("inbox-card").classList.add("hidden");
       document.querySelector(".contact-grid").classList.remove("has-inbox");
-      $("dev-login").classList.toggle("hidden", !state.config.devLogin);
-      $("auth-hint").textContent = state.config.oauth
-        ? ""
-        : "This preview server has no GitHub OAuth app configured, so the local sign-in below is enabled for testing.";
+      $("dev-login").classList.toggle("hidden", state.staticSite || !state.config.devLogin);
+      $("auth-hint").textContent = state.staticSite
+        ? "This is the static GitHub Pages preview. GitHub sign-in and private messages become available when the site runs on the bundled Node server."
+        : state.config.oauth
+          ? ""
+          : "This preview server has no GitHub OAuth app configured, so the local sign-in below is enabled for testing.";
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
@@ -733,11 +744,17 @@
 
   async function boot() {
     try {
-      state.config = (await api("/api/config")) || state.config;
+      const cfg = await api("/api/config");
+      if (!cfg || typeof cfg !== "object" || typeof cfg.devLogin !== "boolean") throw new Error("not the app server");
+      state.config = cfg;
     } catch (_) {
-      /* defaults */
+      // GitHub Pages / static hosting has no API. Keep the site usable and
+      // hide the local preview sign-in so nobody can fake an owner session.
+      state.staticSite = true;
+      state.config = { oauth: false, devLogin: false };
     }
     try {
+      if (state.staticSite) throw new Error("static");
       const me = await api("/api/me");
       state.owner = me.owner || "mreclick";
       state.user = me.user || null;

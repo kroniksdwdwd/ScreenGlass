@@ -91,11 +91,23 @@ node website/server/server.js
 
 ## Deploying
 
+### GitHub Pages (live static site)
+
+The workflow `.github/workflows/pages.yml` publishes the `website/` folder to
+GitHub Pages on every push to `main`:
+
+**https://mreclick.github.io/ScreenGlass/**
+
+GitHub Pages only serves static files: downloads, release info, SHA-256 and
+screenshots work there, while GitHub sign-in and the private contact system
+need the Node server below (the page detects the static hosting and hides the
+local preview sign-in).
+
+### Node host (with GitHub OAuth and messages)
+
 Any host that runs Node.js 18+ works (VPS, Render, Railway, Fly.io). Persist
 the `DATA_DIR` volume so messages survive restarts, set `PUBLIC_URL` and the
-GitHub OAuth variables, and put it behind HTTPS. The static files alone can
-also live on GitHub Pages, but sign-in and the contact form need the Node
-server.
+GitHub OAuth variables, and put it behind HTTPS.
 
 ## Notes
 
