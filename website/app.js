@@ -440,7 +440,7 @@
 
   function startGithubSignIn() {
     if (state.staticSite) {
-      toast("GitHub sign-in and messages need the Node server deployment — see website/README.md", "err");
+      toast("GitHub sign-in and messages need the Node server deployment", "err");
       return;
     }
     if (!state.config.oauth) {
