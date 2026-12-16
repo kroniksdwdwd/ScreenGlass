@@ -4,6 +4,43 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-16
+
+First public release after 0.1.5. The work was planned as 0.1.6 (recognition), 0.1.7 (translation)
+and 0.1.8 (fonts, settings, export); only the last increment was published, so this build contains
+all three and the version jumps over the two unpublished ones.
+
+### Added
+
+- **Bundled offline OCR engine.** Tesseract.js plus traineddata for all 13 menu languages ship with
+  the app, so recognition no longer depends on installed Windows language packs and Linux no longer
+  needs `tesseract-ocr`. No network, no API key.
+- **Automatic second OCR pass** when the system engine returns nothing or skips whole lines; the
+  results are merged per line, with the script matching the picture winning the text band.
+- **Optional `ocr.space` fallback** for the rare case when both local engines find nothing; off by
+  default, the region is uploaded only then.
+- **Per-line translation** — each recognised line is its own request, so mixed-language screenshots
+  get one detection per line instead of one for the whole block.
+- **Translation font setting** — pixel (default), system, or the bundled **Terraria (Andy Bold)**
+  face. Chinese, Japanese and Korean always keep the bundled Noto fonts.
+- **Change the screenshots folder** with the native picker, plus *Default* to return to
+  `Pictures/ScreenGlass`.
+- **Unsupported-language notice**: a red toast and a note in the translation panel when lines are
+  left unchanged because their language is not in the menu.
+
+### Fixed
+
+- CJK lines returned as Latin noise (`01 El LI Ch`, `01 ц`) on machines without the CJK Windows
+  language pack; the bundled engine now supplies the real text.
+- Language labels in front of a colon (`Deutsch:`, `中文：`) are no longer translated, renamed to the
+  target language or duplicated across columns.
+- Duplicate translation lines in two-column text.
+
+### Changed
+
+- **Beautify only rounds the corners** now: no frame, padding or shadow, transparent background,
+  and the export is always PNG (the format selector is disabled while it is on).
+
 ## [0.1.5] - 2026-12-15
 
 ### Added

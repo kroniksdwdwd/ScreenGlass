@@ -33,9 +33,9 @@ application.
 
 | Platform | Engine |
 | --- | --- |
-| Windows | Windows.Media.Ocr (installed language packs) |
-| macOS | Apple Vision (`VNRecognizeTextRequest`) |
-| Linux | Tesseract (`tesseract-ocr`, plus `tesseract-ocr-<lang>` packages) |
+| Windows | Windows.Media.Ocr (installed language packs), bundled Tesseract fills missing languages |
+| macOS | Apple Vision (`VNRecognizeTextRequest`), bundled Tesseract as fallback |
+| Linux | Tesseract (`tesseract-ocr`); the bundled offline engine is used when it is not installed |
 
 ## Autostart
 

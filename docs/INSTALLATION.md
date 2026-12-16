@@ -11,34 +11,34 @@
 3. The app starts in the notification area. Left-click the tray icon to open the
    panel, or press `Alt + Q` to start a capture.
 
-Windows SmartScreen may warn about an unsigned build: choose *More info* →
+Windows SmartScreen may warn about an unsigned build: choose *More info* в†’
 *Run anyway*.
 
 ## macOS 11+
 
 See [MACOS_INSTALLATION.md](MACOS_INSTALLATION.md) for Gatekeeper, quarantine and
 the Screen Recording permission. In short: open the `.dmg`, drag ScreenGlass to
-Applications, then allow it in System Settings → Privacy & Security.
+Applications, then allow it in System Settings в†’ Privacy & Security.
 
 ## Linux
 
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./ScreenGlass_0.1.5_amd64.deb
+sudo apt install ./ScreenGlass_0.1.8_amd64.deb
 ```
 
 ### Fedora / openSUSE
 
 ```bash
-sudo dnf install ./ScreenGlass-0.1.5-1.x86_64.rpm
+sudo dnf install ./ScreenGlass-0.1.8-1.x86_64.rpm
 ```
 
 ### AppImage (any distribution)
 
 ```bash
-chmod +x ScreenGlass_0.1.5_amd64.AppImage
-./ScreenGlass_0.1.5_amd64.AppImage
+chmod +x ScreenGlass_0.1.8_amd64.AppImage
+./ScreenGlass_0.1.8_amd64.AppImage
 ```
 
 ### Portable archive

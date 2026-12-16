@@ -9,7 +9,7 @@
     translation that lands right on top of the original words, built with Rust and Tauri&nbsp;v2.
   </p>
 
-  ![release](https://img.shields.io/badge/release-v0.1.5-2ea043)
+  ![release](https://img.shields.io/github/v/release/mreclick/ScreenGlass?label=release&color=2ea043)
   ![license](https://img.shields.io/badge/license-MIT-blue)
   ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3b7ded)
   ![language](https://img.shields.io/badge/language-Rust-orange)
@@ -18,7 +18,7 @@
   <br /><br />
 
   <a href="https://github.com/mreclick/ScreenGlass/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-ScreenGlass%200.1.5-3b7ded?style=for-the-badge&logoColor=white" alt="Download ScreenGlass" />
+    <img src="https://img.shields.io/github/v/release/mreclick/ScreenGlass?style=for-the-badge&label=DOWNLOAD&color=3b7ded" alt="Download the latest ScreenGlass release" />
   </a>
   &nbsp;
   <a href="https://github.com/mreclick/ScreenGlass">
@@ -52,16 +52,20 @@ text.
 - **Full-screen transparent overlay** with region selection, resizable handles and keyboard nudging.
 - **Annotations**: pen, arrow, text, five colours, adjustable stroke width, undo/redo.
 - **Blur** sensitive parts before saving or sharing.
-- **OCR** of the selected region — Windows.Media.Ocr, Apple Vision, or Tesseract on Linux.
-  Runs locally; the screenshot is never uploaded.
+- **OCR** of the selected region — Windows.Media.Ocr, Apple Vision or the bundled Tesseract build
+  that covers all 13 menu languages offline. The screenshot is never uploaded.
 - **Translation in place** — each recognised line is translated separately and drawn over the line
   it came from on a translucent blurred plate, while the side panel keeps the original.
 - **Translation services**: Google Translate and MyMemory work out of the box; DeepL and Yandex
   take a free API key, stored only on your machine.
 - **13 target languages**, names always written in their own language (English, Русский,
   Українська, Deutsch, Français, Español, Italiano, Português, Polski, Türkçe, 中文, 日本語, 한국어).
+  Language names in the source text (`Deutsch: …`) are never translated.
+- **Translation font** — pixel, system, or the bundled Terraria (Andy Bold) face; CJK always keeps
+  Noto Sans.
 - **Copy** the annotated image, the recognised text or its translation to the clipboard.
-- **Save** as PNG/JPEG into `Pictures/ScreenGlass`, optionally with a beautified glass frame.
+- **Save** as PNG/JPEG anywhere you like (the folder is pickable in settings), optionally with
+  rounded transparent corners.
 - **Glass tray panel**: capture, settings, hotkey, translation language, autostart, quit. Drag it by
   the header, hide it with the “—” button, real transparent corners.
 - **Autostart at login** implemented natively on all three platforms (no shell wrappers).
@@ -71,9 +75,9 @@ text.
 
 | Platform | Artifact |
 | --- | --- |
-| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-0.1.5-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
+| Windows 10/11 x64 | `3-Windows-x64-ScreenGlass-<version>-Setup.exe` (per-user NSIS) or `3-Windows-x64-ScreenGlass-Portable.zip` |
 | macOS 10.15+ | `1-macOS-arm64-…` / `1-macOS-x86_64-…` — `.dmg`, `.zip`, `Portable.tar.gz` |
-| Linux x64 | `2-Linux-x64-ScreenGlass-0.1.5.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` |
+| Linux x64 | `2-Linux-x64-ScreenGlass-<version>.deb`, `.rpm`, `.AppImage`, `Portable.tar.gz` — OCR is bundled |
 
 Every release ships a `SHA256SUMS.txt`. See [docs/INSTALLATION.md](docs/INSTALLATION.md) and
 [docs/MACOS_INSTALLATION.md](docs/MACOS_INSTALLATION.md) (Gatekeeper, quarantine, Screen Recording).
