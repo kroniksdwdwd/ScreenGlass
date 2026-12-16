@@ -4,6 +4,20 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.10] - 2026-12-16
+
+### Fixed
+
+- **Idle memory usage on Windows.** The settings panel and the capture overlay used
+  to be created hidden at startup and kept alive forever, so two WebView2 renderers
+  (about 200 MB) sat in the tray even when no menu was open and no screenshot was
+  being taken. Both windows are now created on demand and their WebView2 processes
+  are destroyed as soon as they close, so ScreenGlass idles at roughly 10-15 MB with
+  no WebView2 processes; memory is only used while the panel or the overlay is
+  actually open. Linux and macOS keep their preloaded windows and are unchanged.
+- Closing the last on-demand window on Windows no longer exits the tray app; only
+  Quit does.
+
 ## [0.1.9] - 2026-12-16
 
 ### Changed
