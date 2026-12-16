@@ -1017,7 +1017,19 @@
     return "eng+rus+chi_sim+jpn+kor";
   }
 
-  // Second recogniser, bundled with the app: Tesseract.js. It needs no API
+  // Never let a hung worker block the whole overlay: race the bundled OCR
+  // against a timer so the system engine can take over.
+  function withTimeout(promise, ms, message) {
+    let timer = null;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message || "Timed out")), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  // Primary recogniser, bundled with the app: Tesseract.js. It needs no API
   // key, no network and no installed OS language pack. The traineddata for all
   // menu languages is vendored under assets/tesseract/lang, so it works
   // offline (including in Russia and in an AppImage).
@@ -1159,47 +1171,46 @@
     if (S.ocrBusy) {
       // A Translate click arrived while OCR is still running. Remember it and
       // start the translation as soon as the text is ready instead of silently
-      // doing nothing.
-      S.pendingTranslate = true;
-      return;
+      // doing nothing. If the previous run somehow never finished (a crashed
+      // worker), stop waiting for it after a minute so the app cannot wedge.
+      if (performance.now() - (S.ocrStarted || 0) < 60000) {
+        S.pendingTranslate = true;
+        return;
+      }
+      S.ocrBusy = false;
     }
     const rect = { ...S.selection };
     S.ocrBusy = true;
+    S.ocrStarted = performance.now();
     try {
       const dataUrl = buildExport(false).toDataURL("image/png");
       let result = null;
-      let primaryError = null;
+      let offlineError = null;
+      // Bundled Tesseract first: it is the only engine that reads Chinese,
+      // Japanese and Korean without those Windows language packs, and it works
+      // offline. The system engine is now only the fallback.
       try {
-        result = await invoke("run_ocr", { dataUrl, language: null });
+        result = await withTimeout(
+          tesseractOcr(dataUrl),
+          45000,
+          "The bundled OCR engine took too long"
+        );
       } catch (err) {
-        primaryError = err;
+        offlineError = err;
       }
-      if (!result || !String(result.text || "").trim() || result.partial) {
-        // The OS engine and the optional online service found nothing, or the
-        // local engine skipped whole lines. Retry with the bundled Tesseract
-        // build: no key, no network, CJK included.
-        toast("Trying the offline OCR engine…", "info");
+      if (!String((result && result.text) || "").trim()) {
+        // Nothing readable offline (or the engine failed): try the system
+        // engine, which also handles the optional ocr.space fallback.
         try {
-          const fallback = await tesseractOcr(dataUrl);
-          const primaryText = String((result && result.text) || "").trim();
-          if (!primaryText) {
-            result = fallback;
-          } else if (fallback.text) {
-            result = mergeOcrResults(result, fallback);
-            try {
-              result.language = await invoke("detect_text_language", {
-                text: result.text,
-              });
-            } catch (_) {
-              /* the merged text is still useful without the label */
-            }
+          const system = await invoke("run_ocr", { dataUrl, language: null });
+          if (system && String(system.text || "").trim()) {
+            result = system;
+          } else if (!result) {
+            result = system;
           }
-        } catch (fallbackError) {
-          if (!result) {
-            if (primaryError) throw primaryError;
-            throw fallbackError;
-          }
-          // Keep the partial local result instead of losing it.
+        } catch (systemError) {
+          if (!result) throw offlineError || systemError;
+          // Keep the (empty) offline result instead of losing the panel.
         }
       }
       if (selectionChangedFrom(rect)) {

@@ -192,7 +192,7 @@
     if (!Array.isArray(list) || list.length === 0) {
       if (note) {
         note.textContent = isTauri
-          ? "No OCR language pack was found. Windows: Settings → Time & language. Linux: install tesseract-ocr-<language>. The online fallback below handles the rest."
+          ? "No system OCR language pack was found. The bundled offline engine still reads text, including Chinese, Japanese and Korean."
           : "Installed OCR language packs are listed in the desktop app.";
       }
       return;

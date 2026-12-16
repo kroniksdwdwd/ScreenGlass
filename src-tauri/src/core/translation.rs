@@ -238,7 +238,9 @@ pub async fn translate_many_with(
         return Err(TranslateError::Empty);
     }
 
-    let mut out = vec![String::new(); lines.len()];
+    let mut out: Vec<String> = lines.iter().map(|line| line.trim().to_string()).collect();
+    let mut succeeded = 0usize;
+    let mut first_error: Option<TranslateError> = None;
     if items.len() == 1 {
         let (text, source) = translate_line(provider, api_key, &items[0].1, target).await?;
         out[items[0].0] = text;
@@ -271,15 +273,35 @@ pub async fn translate_many_with(
         while let Some(joined) = tasks.join_next().await {
             let (index, result) =
                 joined.map_err(|error| TranslateError::Task(error.to_string()))?;
-            let (text, source) = result?;
-            out[index] = text;
-            if let Some(code) = supported_language(&source) {
-                if !detected.iter().any(|known| known == code) {
-                    detected.push(code.to_string());
+            match result {
+                Ok((text, source)) => {
+                    out[index] = text;
+                    succeeded += 1;
+                    if let Some(code) = supported_language(&source) {
+                        if !detected.iter().any(|known| known == code) {
+                            detected.push(code.to_string());
+                        }
+                    }
+                }
+                // One line failing (rate limit, provider hiccup, a language
+                // pair the service rejects) must not throw away the
+                // translations of every other line. The failed line keeps its
+                // original text; the error is only returned when nothing at
+                // all could be translated.
+                Err(error) => {
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
                 }
             }
         }
         cursor = end;
+    }
+
+    if succeeded == 0 {
+        if let Some(error) = first_error {
+            return Err(error);
+        }
     }
 
     let source = if detected.is_empty() {

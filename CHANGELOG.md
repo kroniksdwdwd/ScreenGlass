@@ -4,6 +4,24 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.9] - 2026-12-16
+
+### Changed
+
+- **Offline OCR runs first.** The bundled Tesseract build is now the primary engine and
+  Windows.Media.Ocr / Apple Vision are only the fallback. Windows OCR without the CJK packs returns
+  noise (`01 LI`, `01 El LI Ch`) for Asian lines, so it can no longer shadow the good result. The
+  "Trying the offline OCR engine…" notice is gone.
+
+### Fixed
+
+- A hung Tesseract worker could leave the overlay permanently busy after an Asian line: no text
+  panel and no translation for any later capture. The bundled engine now has a 45 second timeout,
+  a stale busy flag is cleared automatically, and the system engine takes over.
+- A single failed per-line translation request (rate limit, provider error) cancelled the whole
+  batch. Other lines are now translated normally and only a line that still fails keeps its
+  original text; an error is reported only when nothing could be translated.
+
 ## [0.1.8] - 2026-12-16
 
 First public release after 0.1.5. The work was planned as 0.1.6 (recognition), 0.1.7 (translation)

@@ -1,7 +1,7 @@
 {
   "name": "screenglass",
   "private": true,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Fast cross-platform screenshot, OCR and translation desktop application built with Rust and Tauri.",
   "scripts": {
     "dev": "tauri dev",

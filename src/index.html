@@ -156,8 +156,8 @@
               <span>ocr.space API key</span>
               <input id="input-ocr-key" type="text" placeholder="helloworld (public test key)" autocomplete="off" spellcheck="false" />
             </label>
-            <p class="note" id="ocr-web-note">Only used when the system engine finds no text at all. The selected area is then uploaded to api.ocr.space.</p>
-            <p class="note" id="ocr-offline-note">If the system engine finds nothing or skips whole lines, ScreenGlass retries with the bundled Tesseract engine — no key and no network. All 13 menu languages are included; automatic mode loads English, Russian, Chinese, Japanese and Korean, and a language you pick explicitly is loaded instead.</p>
+            <p class="note" id="ocr-web-note">Only used when both local engines find no text at all. The selected area is then uploaded to api.ocr.space.</p>
+            <p class="note" id="ocr-offline-note">The bundled offline engine runs first: no key, no network, and all 13 menu languages including Chinese, Japanese and Korean. Automatic mode loads English, Russian, Chinese, Japanese and Korean; pick a language to load just that one. If it finds nothing, the system engine is used as a fallback.</p>
             <label class="field">
               <span>Translate to</span>
               <select id="select-target"></select>
