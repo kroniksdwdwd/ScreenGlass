@@ -1,4 +1,4 @@
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -31,6 +31,15 @@ pub struct AppState {
     /// When the panel was last shown. The panel closes on blur, but the webview
     /// can report a blur right after `show()`, before it ever had focus.
     pub panel_shown_at: Mutex<Option<Instant>>,
+    /// Bumped whenever the panel is shown or hidden, so stale "destroy the
+    /// hidden panel to free its WebView2" timers can bail out.
+    pub panel_generation: AtomicU64,
+    /// True while the hidden panel must stay alive, e.g. while a native folder
+    /// dialog is open and its result is on the way back to the page.
+    pub panel_busy: AtomicBool,
+    /// Which panel view to open next (`tray`, `settings`, `hotkey`). Read by the
+    /// panel on boot when its window is created on demand.
+    pub panel_view: Mutex<String>,
 }
 
 impl AppState {
@@ -42,6 +51,9 @@ impl AppState {
             translation_cache: Mutex::new(Vec::new()),
             environment: Mutex::new(None),
             panel_shown_at: Mutex::new(None),
+            panel_generation: AtomicU64::new(0),
+            panel_busy: AtomicBool::new(false),
+            panel_view: Mutex::new("tray".into()),
         }
     }
 

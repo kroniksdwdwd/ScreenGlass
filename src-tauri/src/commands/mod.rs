@@ -209,6 +209,20 @@ pub fn hide_panel(app: AppHandle) {
 }
 
 #[tauri::command]
+pub fn panel_view(state: State<'_, AppState>) -> String {
+    state
+        .panel_view
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+#[tauri::command]
+pub fn panel_pin(app: AppHandle, pinned: bool) {
+    tray::set_panel_busy(&app, pinned);
+}
+
+#[tauri::command]
 pub fn quit_app(app: AppHandle) {
     crate::quit(&app);
 }

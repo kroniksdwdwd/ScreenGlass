@@ -1,7 +1,10 @@
 //! Opening / closing the fullscreen capture overlay.
 
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
+use tauri::{
+    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
+    WebviewWindowBuilder,
+};
 
 use crate::core::capture::MonitorGeometry;
 use crate::core::drawing;
@@ -75,19 +78,62 @@ pub fn open(app: &AppHandle) {
                     });
                 }
 
-                if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
+                if let Some(window) = ensure_overlay(&app, outcome.width, outcome.height, outcome.origin_x, outcome.origin_y) {
                     let _ = window
                         .set_position(PhysicalPosition::new(outcome.origin_x, outcome.origin_y));
                     let _ = window.set_size(PhysicalSize::new(outcome.width, outcome.height));
                     let _ = window.set_always_on_top(true);
                     let _ = window.show();
                     let _ = window.set_focus();
+                    // The overlay page reads the stored capture payload on boot,
+                    // so it does not matter whether this event arrives before the
+                    // freshly created webview has attached its listener.
+                    let _ = app.emit_to(OVERLAY_LABEL, "capture-ready", payload);
+                } else {
+                    fail(&app, "Could not open the capture overlay".into());
                 }
-                let _ = app.emit_to(OVERLAY_LABEL, "capture-ready", payload);
             }
             Err(err) => fail(&app, err.to_string()),
         }
     });
+}
+
+/// Create the capture overlay on demand, already sized to the virtual desktop.
+/// The window (and its WebView2 processes) are destroyed again by `close`.
+fn ensure_overlay(
+    app: &AppHandle,
+    width: u32,
+    height: u32,
+    x: i32,
+    y: i32,
+) -> Option<WebviewWindow> {
+    if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
+        return Some(window);
+    }
+    let window = WebviewWindowBuilder::new(
+        app,
+        OVERLAY_LABEL,
+        WebviewUrl::App("overlay.html".into()),
+    )
+    .title("ScreenGlass Overlay")
+    .inner_size(width as f64, height as f64)
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .visible(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .focused(true)
+    .build()
+    .ok()?;
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window.set_visible_on_all_workspaces(true);
+    }
+    let _ = window.set_position(PhysicalPosition::new(x, y));
+    let _ = window.set_size(PhysicalSize::new(width, height));
+    Some(window)
 }
 
 fn fail(app: &AppHandle, message: String) {
@@ -95,17 +141,25 @@ fn fail(app: &AppHandle, message: String) {
     app.state::<AppState>()
         .overlay_open
         .store(false, std::sync::atomic::Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
-        let _ = window.hide();
-    }
+    destroy(app);
     tray::show_panel(app, "tray");
     let _ = app.emit_to(tray::PANEL_LABEL, "capture-error", message);
 }
 
-pub fn close(app: &AppHandle) {
+/// Destroy the overlay window so its WebView2 memory is released (Windows).
+/// On Linux and macOS the preloaded overlay is simply hidden, as before.
+fn destroy(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
-        let _ = window.hide();
+        if cfg!(target_os = "windows") {
+            let _ = window.destroy();
+        } else {
+            let _ = window.hide();
+        }
     }
+}
+
+pub fn close(app: &AppHandle) {
+    destroy(app);
     let state = app.state::<AppState>();
     state
         .overlay_open
@@ -132,7 +186,9 @@ pub fn payload(app: &AppHandle) -> Option<CapturePayload> {
     })
 }
 
-/// Keep windows sane on startup: hide both, remember always-on-top.
+/// Keep the preloaded windows sane on startup (Linux and macOS; on Windows
+/// the windows are created on demand and do not exist yet).
+#[cfg(not(target_os = "windows"))]
 pub fn prepare_windows(app: &AppHandle) {
     for label in [tray::PANEL_LABEL, OVERLAY_LABEL] {
         if let Some(window) = app.get_webview_window(label) {
@@ -145,3 +201,5 @@ pub fn prepare_windows(app: &AppHandle) {
         }
     }
 }
+
+

@@ -19,14 +19,29 @@
   // plugin, so the caller keeps the current folder instead of failing.
   async function pickFolder(title) {
     if (!isTauri || !tauri.dialog || !tauri.dialog.open) return null;
-    const picked = await tauri.dialog.open({
-      directory: true,
-      multiple: false,
-      title: title || "Choose a folder",
-    });
-    if (typeof picked === "string") return picked;
-    if (picked && typeof picked.path === "string") return picked.path;
-    return null;
+    // The panel hides as soon as the native dialog takes focus; pin it so the
+    // Rust side keeps the hidden webview alive until the choice is saved.
+    try {
+      await tauri.core.invoke("panel_pin", { pinned: true });
+    } catch (_) {
+      /* ignore */
+    }
+    try {
+      const picked = await tauri.dialog.open({
+        directory: true,
+        multiple: false,
+        title: title || "Choose a folder",
+      });
+      if (typeof picked === "string") return picked;
+      if (picked && typeof picked.path === "string") return picked.path;
+      return null;
+    } finally {
+      try {
+        await tauri.core.invoke("panel_pin", { pinned: false });
+      } catch (_) {
+        /* ignore */
+      }
+    }
   }
 
   const mockSettings = {

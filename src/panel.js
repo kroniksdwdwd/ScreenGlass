@@ -798,6 +798,14 @@
   });
 
   // ------------------------------------------------------------------- init
+  // The panel window is created on demand, so the requested view (tray,
+  // settings, hotkey) is read from the backend on boot instead of relying on
+  // an event that could fire before this page has loaded.
+  invoke("panel_view")
+    .then((view) => {
+      if (view) setView(view);
+    })
+    .catch(() => {});
   loadSettings();
   if (!isTauri) {
     setStatus("Preview");

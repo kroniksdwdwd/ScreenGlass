@@ -94,9 +94,12 @@ pub fn run() {
             }
 
             tray::create(&handle)?;
-            overlay::prepare_windows(&handle);
-            if let Some(panel) = handle.get_webview_window(tray::PANEL_LABEL) {
-                crate::platform::round_window_corners(&panel);
+            #[cfg(not(target_os = "windows"))]
+            {
+                overlay::prepare_windows(&handle);
+                if let Some(panel) = handle.get_webview_window(tray::PANEL_LABEL) {
+                    crate::platform::round_window_corners(&panel);
+                }
             }
 
             let args: Vec<String> = std::env::args().collect();
@@ -106,7 +109,15 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                let _ = window.hide();
+                if window.label() == tray::PANEL_LABEL {
+                    tray::hide_panel(window.app_handle());
+                } else if cfg!(target_os = "windows")
+                    && window.label() == overlay::OVERLAY_LABEL
+                {
+                    overlay::close(window.app_handle());
+                } else {
+                    let _ = window.hide();
+                }
             }
             tauri::WindowEvent::Focused(false) => {
                 // Tray popup semantics: clicking elsewhere hides the panel. The
@@ -118,7 +129,7 @@ pub fn run() {
                         .map(|state| state.panel_just_shown(700))
                         .unwrap_or(false);
                     if !just_shown {
-                        let _ = window.hide();
+                        tray::hide_panel(window.app_handle());
                     }
                 }
             }
@@ -140,6 +151,8 @@ pub fn run() {
             commands::close_overlay,
             commands::show_panel,
             commands::hide_panel,
+            commands::panel_view,
+            commands::panel_pin,
             commands::quit_app,
             commands::save_image,
             commands::copy_image,
@@ -154,6 +167,16 @@ pub fn run() {
             commands::ocr_languages,
             commands::detect_text_language,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running ScreenGlass");
+        .build(tauri::generate_context!())
+        .expect("error while building ScreenGlass")
+        .run(|_app, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                // Panel and overlay are destroyed as soon as they are not
+                // needed, so the app regularly has zero windows. Only an
+                // explicit quit (app.exit) may stop the tray process.
+                if code.is_none() {
+                    api.prevent_exit();
+                }
+            }
+        });
 }

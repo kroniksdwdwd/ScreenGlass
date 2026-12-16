@@ -1,14 +1,24 @@
 //! System tray icon and the glass panel window.
 
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::settings::Settings;
 use crate::state::AppState;
 
 pub const TRAY_ID: &str = "screenglass-tray";
 pub const PANEL_LABEL: &str = "panel";
+
+/// Short grace period after hiding the panel before its WebView2 is torn down,
+/// so the last IPC call (for example "Capture" → start_capture) can finish.
+const PANEL_DESTROY_DELAY: Duration = Duration::from_millis(150);
+/// Same, after a native folder dialog closes: the hidden panel still has to
+/// store the chosen folder before its webview can be released.
+const PANEL_UNPIN_DELAY: Duration = Duration::from_millis(900);
 
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
@@ -180,9 +190,44 @@ fn toggle_autostart(app: &AppHandle) {
     }
 }
 
+/// Create the panel window on first use. The webview is only kept alive while
+/// the panel is open (plus a short grace period), so ScreenGlass idles with no
+/// WebView2 renderer processes.
+fn ensure_panel(app: &AppHandle) -> Option<WebviewWindow> {
+    if let Some(window) = app.get_webview_window(PANEL_LABEL) {
+        return Some(window);
+    }
+    let window = WebviewWindowBuilder::new(app, PANEL_LABEL, WebviewUrl::App("index.html".into()))
+        .title("ScreenGlass")
+        .inner_size(420.0, 620.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .fullscreen(false)
+        .decorations(false)
+        .transparent(true)
+        .visible(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .shadow(false)
+        .focused(true)
+        .build()
+        .ok()?;
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window.set_visible_on_all_workspaces(true);
+    }
+    crate::platform::round_window_corners(&window);
+    Some(window)
+}
+
 /// Show the panel window anchored to the cursor, clamped to the monitor.
 pub fn show_panel(app: &AppHandle, view: &str) {
-    let Some(window) = app.get_webview_window(PANEL_LABEL) else {
+    let state = app.state::<AppState>();
+    *state.panel_view.lock().unwrap_or_else(|e| e.into_inner()) = view.to_string();
+    state.panel_generation.fetch_add(1, Ordering::SeqCst);
+    let already_loaded = app.get_webview_window(PANEL_LABEL).is_some();
+    let Some(window) = ensure_panel(app) else {
         return;
     };
     let scale = window.scale_factor().unwrap_or(1.0);
@@ -227,22 +272,70 @@ pub fn show_panel(app: &AppHandle, view: &str) {
             .lock()
             .unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
     }
-    let _ = app.emit_to(PANEL_LABEL, "panel:view", view);
+    // A freshly created window reads the view from state on boot; a warm one
+    // gets it through this event.
+    if already_loaded {
+        let _ = app.emit_to(PANEL_LABEL, "panel:view", view);
+    }
 }
 
 pub fn hide_panel(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(PANEL_LABEL) {
         let _ = window.hide();
+        destroy_when_hidden(app, PANEL_DESTROY_DELAY);
+    }
+}
+
+/// Destroy the hidden panel window so its WebView2 processes release memory.
+/// Runs on a helper thread so the webview is never torn down from inside one
+/// of its own event or invoke handlers. Bails out if the panel was shown again
+/// or is still waiting on a native dialog.
+pub fn destroy_when_hidden(app: &AppHandle, delay: Duration) {
+    // Linux and macOS keep their preloaded hidden windows: WebKit there is
+    // light enough and creating windows on demand is not worth the change.
+    if !cfg!(target_os = "windows") {
+        return;
+    }
+    let state = app.state::<AppState>();
+    let generation = state.panel_generation.fetch_add(1, Ordering::SeqCst) + 1;
+    if state.panel_busy.load(Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(delay);
+        let state = app.state::<AppState>();
+        if state.panel_generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        if state.panel_busy.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Some(window) = app.get_webview_window(PANEL_LABEL) {
+            if !window.is_visible().unwrap_or(false) {
+                let _ = window.destroy();
+            }
+        }
+    });
+}
+
+/// Keep the panel webview alive while a native dialog (folder picker) is open:
+/// the window hides on blur, but the page still has to receive the picker
+/// result and save the settings.
+pub fn set_panel_busy(app: &AppHandle, busy: bool) {
+    let state = app.state::<AppState>();
+    state.panel_busy.store(busy, Ordering::SeqCst);
+    if !busy {
+        destroy_when_hidden(app, PANEL_UNPIN_DELAY);
     }
 }
 
 pub fn toggle_panel(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(PANEL_LABEL) {
-        let visible = window.is_visible().unwrap_or(false);
-        if visible {
-            let _ = window.hide();
-        } else {
-            show_panel(app, "tray");
+        if window.is_visible().unwrap_or(false) {
+            hide_panel(app);
+            return;
         }
     }
+    show_panel(app, "tray");
 }
