@@ -34,3 +34,6 @@ qa/screenshots/
 
 # Internal promo artwork (never published)
 qa/promo/
+
+# Website runtime data (messages, sessions)
+website/data/

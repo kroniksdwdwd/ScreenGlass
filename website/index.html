@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ScreenGlass — screenshot, OCR and translation in place</title>
+    <meta
+      name="description"
+      content="ScreenGlass is a native Windows, macOS and Linux screenshot tool with offline OCR for 13 languages and translation painted right over the text."
+    />
+    <meta name="theme-color" content="#3b7ded" />
+    <link rel="icon" type="image/png" href="assets/logo.png" />
+    <link rel="stylesheet" href="styles.css?v=5" />
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+      <span class="blob blob-c"></span>
+    </div>
+
+    <header class="nav" id="nav">
+      <a class="brand" href="#home" aria-label="ScreenGlass home">
+        <img src="assets/logo.png" width="30" height="30" alt="" />
+        <span>ScreenGlass</span>
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="tabs" id="tabs" aria-label="Primary">
+        <a href="#home" data-tab="home" class="active">Home</a>
+        <a href="#download" data-tab="download">Download</a>
+        <a href="#support" data-tab="support">Support</a>
+        <a href="#faq" data-tab="faq">FAQ</a>
+        <a href="#contact" data-tab="contact">Contact</a>
+      </nav>
+
+      <div class="nav-auth" id="nav-auth">
+        <button class="btn small ghost" id="btn-signin" type="button">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38C13.71 14.53 16 11.54 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          Sign in with GitHub
+        </button>
+
+        <div class="user hidden" id="user-chip">
+          <button class="user-btn" id="user-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+            <img id="user-avatar" alt="" width="26" height="26" />
+            <span id="user-login"></span>
+            <span class="chip-badge hidden" id="unread-badge">0</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="user-menu hidden" id="user-menu" role="menu">
+            <span class="user-role" id="user-role"></span>
+            <a href="#contact" id="user-inbox-link" role="menuitem">Messages</a>
+            <button type="button" id="btn-signout" role="menuitem">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ------------------------------------------------------------ HOME -->
+      <section id="home" class="hero section">
+        <div class="hero-copy">
+          <span class="eyebrow reveal">
+            <span class="dot"></span>
+            Rust + Tauri v2 · Windows · macOS · Linux
+          </span>
+          <h1 class="hero-title reveal" data-delay="1">ScreenGlass</h1>
+          <p class="tagline reveal" data-delay="2">Your screen. Your text. No uploads.</p>
+          <p class="lead reveal" data-delay="3">
+            Press <kbd>Alt</kbd><span class="plus">+</span><kbd>Q</kbd>, drag a region and read any
+            text in your language. Offline OCR for 13 languages, and a translation painted right
+            over the words on your screenshot.
+          </p>
+          <div class="hero-actions reveal" data-delay="4">
+            <a class="btn primary" id="hero-windows" href="#download">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm0 13 7.5 1.1v-7H3v5.9Zm8.6 1.3L21.5 21V12.5h-9.9v7.3Zm0-15.6v7.1h9.9V3L11.6 4.2Z"/></svg>
+              Download for Windows
+            </a>
+            <a class="btn ghost" href="#download">All platforms</a>
+            <a class="btn ghost" href="https://github.com/mreclick/ScreenGlass" target="_blank" rel="noopener">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38C13.71 14.53 16 11.54 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+              Source on GitHub
+            </a>
+          </div>
+          <ul class="hero-meta reveal" data-delay="5">
+            <li><strong id="hero-version">v0.1.9</strong> latest release</li>
+            <li>MIT license</li>
+            <li>No telemetry</li>
+          </ul>
+        </div>
+
+        <div class="hero-art reveal" data-delay="3">
+          <div class="art-glow" aria-hidden="true"></div>
+          <figure class="shot shot-main" data-tilt>
+            <img src="assets/screenshots/translation.png" alt="ScreenGlass painting a translation over the original screenshot text" />
+          </figure>
+          <figure class="shot shot-float" data-tilt>
+            <img src="assets/screenshots/overlay.png" alt="ScreenGlass selection overlay with the annotation toolbar" />
+          </figure>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------ SCREENSHOTS -->
+      <section id="screens" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">A closer look</span>
+          <h2>Screenshots</h2>
+          <p>Everything happens on top of the capture: select, read, translate in place.</p>
+        </div>
+
+        <div class="showcase" id="showcase" aria-roledescription="carousel" aria-label="ScreenGlass screenshots">
+          <div class="showcase-stage">
+            <div class="showcase-frame">
+              <div class="showcase-viewport">
+                <div class="showcase-track" id="showcase-track">
+                <figure class="showcase-slide">
+                  <img src="assets/screenshots/overlay.png" alt="Selection overlay with toolbar and blur tools" draggable="false" />
+                  <figcaption class="showcase-data" hidden>
+                    <b>Select and annotate</b>
+                    <span>Pen, arrow, text, blur and undo on a full-screen overlay. Any hotkey, even Print Screen.</span>
+                  </figcaption>
+                </figure>
+                <figure class="showcase-slide">
+                  <img src="assets/screenshots/menu.png" alt="ScreenGlass tray menu with screenshot, settings, language and translation service entries" draggable="false" />
+                  <figcaption class="showcase-data" hidden>
+                    <b>The tray menu</b>
+                    <span>Take a screenshot, open settings, switch the translation language or service — all from one clean tray menu.</span>
+                  </figcaption>
+                </figure>
+                <figure class="showcase-slide">
+                  <img src="assets/screenshots/translation.png" alt="Translation painted over the screenshot and shown in the side panel" draggable="false" />
+                  <figcaption class="showcase-data" hidden>
+                    <b>Translate in place</b>
+                    <span>Every line gets its own language detection and its own translation, painted where the original was.</span>
+                  </figcaption>
+                </figure>
+                </div>
+              </div>
+            </div>
+
+            <button class="showcase-arrow prev" id="showcase-prev" type="button" aria-label="Previous screenshot">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
+            </button>
+            <button class="showcase-arrow next" id="showcase-next" type="button" aria-label="Next screenshot">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div class="showcase-caption" id="showcase-caption" aria-live="polite">
+            <div class="showcase-meta">
+              <span class="showcase-counter" id="showcase-counter">1 / 3</span>
+              <div class="showcase-dots" id="showcase-dots" role="tablist" aria-label="Choose screenshot"></div>
+              <span class="showcase-hint">Scroll here or use the arrow</span>
+            </div>
+            <div class="showcase-text-wrap" id="showcase-text-wrap">
+              <h3 id="showcase-title">Select and annotate</h3>
+              <p id="showcase-text">Pen, arrow, text, blur and undo on a full-screen overlay. Any hotkey, even Print Screen.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------------- FEATURES -->
+      <section id="features" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Why ScreenGlass</span>
+          <h2>Small app, sharp tools</h2>
+          <p>Native capture, OCR and translation behind one identical interface on all three systems.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature reveal" data-delay="1">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 12h8"/></svg>
+            </span>
+            <h3>Any hotkey</h3>
+            <p>Default <kbd>Alt</kbd> + <kbd>Q</kbd>. Single keys like Print Screen, Delete or F8 work too.</p>
+          </article>
+          <article class="feature reveal" data-delay="2">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>
+            </span>
+            <h3>Offline OCR first</h3>
+            <p>Bundled Tesseract reads all 13 menu languages, including Chinese, Japanese and Korean, with no network and no language packs.</p>
+          </article>
+          <article class="feature reveal" data-delay="3">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 4-1.8 7-4.5 9"/><path d="M6 11c1.6 2.6 3.7 4.2 6 5"/><path d="m12.5 20 4-10 4 10M14 17h5"/></svg>
+            </span>
+            <h3>13 languages, line by line</h3>
+            <p>Each recognised line is detected and translated on its own. Language names like <code>Deutsch:</code> are never translated.</p>
+          </article>
+          <article class="feature reveal" data-delay="4">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>
+            </span>
+            <h3>Translation font</h3>
+            <p>Pick the ScreenGlass pixel font, the system font, or Terraria's Andy Bold for the translation. CJK keeps Noto Sans.</p>
+          </article>
+          <article class="feature reveal" data-delay="5">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9h17M8 4.5v15"/></svg>
+            </span>
+            <h3>Rounded PNG export</h3>
+            <p>Save as PNG or JPEG anywhere you like; Beautify rounds the corners with a transparent background.</p>
+          </article>
+          <article class="feature reveal" data-delay="6">
+            <span class="feature-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.6 3.1 7.7 7.5 9 4.4-1.3 7.5-4.4 7.5-9V6L12 3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg>
+            </span>
+            <h3>Private by design</h3>
+            <p>OCR runs locally and the screenshot is not uploaded. Only recognised text goes to the translation service you choose.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- DOWNLOAD -->
+      <section id="download" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Get the app</span>
+          <h2>Download ScreenGlass</h2>
+          <p>
+            Latest release: <strong id="release-version">v0.1.9</strong>
+            <span class="sep">·</span>
+            <a href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">all assets &amp; checksums</a>
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <article class="dl-card reveal" data-delay="1">
+            <header>
+              <span class="os-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm0 13 7.5 1.1v-7H3v5.9Zm8.6 1.3L21.5 21V12.5h-9.9v7.3Zm0-15.6v7.1h9.9V3L11.6 4.2Z"/></svg>
+              </span>
+              <div>
+                <h3>Windows 10 / 11</h3>
+                <span class="dl-sub">x64 · Setup.exe or portable zip</span>
+              </div>
+            </header>
+            <div class="dl-actions">
+              <a class="btn primary" id="dl-win-setup" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">Download Setup.exe</a>
+              <a class="btn ghost" id="dl-win-portable" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">Portable zip</a>
+            </div>
+            <p class="dl-note">Per-user installer, no admin rights. SmartScreen may warn because the build is unsigned — choose <em>More info → Run anyway</em>.</p>
+          </article>
+
+          <article class="dl-card reveal" data-delay="2">
+            <header>
+              <span class="os-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.4 12.9c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2.1 2.6 2 1 0 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4 0 0-2.4-.9-2.5-2.8ZM14.3 5.9c.6-.7 1-1.7.9-2.7-.9 0-2 .6-2.6 1.3-.6.6-1 1.6-.9 2.6 1 .1 2-.5 2.6-1.2Z"/></svg>
+              </span>
+              <div>
+                <h3>macOS 10.15+</h3>
+                <span class="dl-sub">arm64 &amp; x86_64 · dmg or zip</span>
+              </div>
+            </header>
+            <div class="dl-actions">
+              <a class="btn primary" id="dl-mac-arm" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">Apple Silicon .dmg</a>
+              <a class="btn ghost" id="dl-mac-intel" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">Intel .dmg</a>
+            </div>
+            <p class="dl-note">Builds are unsigned: right click the app and choose <em>Open</em>, then allow Screen Recording in System Settings.</p>
+          </article>
+
+          <article class="dl-card reveal" data-delay="3">
+            <header>
+              <span class="os-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3"/></svg>
+              </span>
+              <div>
+                <h3>Linux</h3>
+                <span class="dl-sub">x64 · AppImage, deb or rpm</span>
+              </div>
+            </header>
+            <div class="dl-actions">
+              <a class="btn primary" id="dl-linux-appimage" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">AppImage</a>
+              <a class="btn ghost" id="dl-linux-deb" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">.deb</a>
+              <a class="btn ghost" id="dl-linux-rpm" href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">.rpm</a>
+            </div>
+            <p class="dl-note">OCR ships inside the app, so no system <code>tesseract</code> package is required.</p>
+          </article>
+        </div>
+
+        <article class="vt-card reveal" data-delay="2">
+          <div class="vt-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v6c0 4.6 3.1 7.7 7.5 9 4.4-1.3 7.5-4.4 7.5-9V6L12 3Z"/><path d="m8.7 12.2 2.2 2.2 4.4-4.5"/></svg>
+          </div>
+          <div class="vt-body">
+            <h3>VirusTotal check</h3>
+            <p>
+              Every release is plain, open-source Rust/Tauri output. Verify the Windows installer yourself
+              on VirusTotal:
+            </p>
+            <div class="hash-row">
+              <code id="vt-hash">4c9803a6cd26640336db1ccd733155af05cbaea3607cb8d22e62487d035ae4f2</code>
+              <button class="btn small ghost" id="btn-copy-hash" type="button">Copy SHA-256</button>
+            </div>
+          </div>
+          <a class="btn primary" id="vt-link" href="https://www.virustotal.com/gui/file/4c9803a6cd26640336db1ccd733155af05cbaea3607cb8d22e62487d035ae4f2" target="_blank" rel="noopener">Open on VirusTotal</a>
+        </article>
+
+        <p class="checksum-note reveal">
+          Every asset is listed in
+          <a id="checksum-link" href="https://github.com/mreclick/ScreenGlass/releases/latest/download/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
+          on the release page. Assets are ordered macOS → Linux → Windows.
+        </p>
+      </section>
+
+      <!-- -------------------------------------------------------- CREATOR -->
+      <section id="creator" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Who makes this</span>
+          <h2>Creator</h2>
+        </div>
+        <article class="creator-card reveal" data-delay="1">
+          <div class="creator-avatar">
+            <img src="assets/avatar.png" alt="mreclick avatar" width="96" height="96" />
+            <span class="creator-ring" aria-hidden="true"></span>
+          </div>
+          <div class="creator-copy">
+            <h3>mreclick</h3>
+            <span class="creator-role">Developer · Vladivostok, Russia · UTC+10</span>
+            <p>
+              I build small native tools that stay out of the way. ScreenGlass started from one
+              annoyance: OCR tools that upload your screenshots or only work in English. So this one
+              reads offline, speaks 13 languages and puts the translation back on the picture.
+            </p>
+            <div class="creator-links">
+              <a class="btn small ghost" href="https://github.com/mreclick" target="_blank" rel="noopener">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38C13.71 14.53 16 11.54 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                GitHub / mreclick
+              </a>
+              <a class="btn small ghost" href="#contact">Send a message</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- -------------------------------------------------------- SUPPORT -->
+      <section id="support" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Need a hand?</span>
+          <h2>Support</h2>
+          <p>Most questions are about permissions and OCR language packs. Start here, then open an issue or write directly.</p>
+        </div>
+        <div class="support-grid">
+          <article class="support-card reveal" data-delay="1">
+            <h3>Windows installer warning</h3>
+            <p>SmartScreen shows “Windows protected your PC” for unsigned apps. Click <em>More info</em>, then <em>Run anyway</em>. Prefer no install? Use the portable zip.</p>
+          </article>
+          <article class="support-card reveal" data-delay="2">
+            <h3>macOS says the app is damaged</h3>
+            <p>Right click ScreenGlass → <em>Open</em> → <em>Open</em> again. Then enable Screen Recording in System Settings → Privacy &amp; Security and restart the app.</p>
+          </article>
+          <article class="support-card reveal" data-delay="3">
+            <h3>Hotkey does not open the overlay</h3>
+            <p>Check that another app (or the Snipping Tool on Windows 11) does not own the key. Settings → hotkey recorder → pick another key, or use the <em>Use Print Screen</em> preset.</p>
+          </article>
+          <article class="support-card reveal" data-delay="4">
+            <h3>OCR missed a line</h3>
+            <p>The bundled engine reads all 13 menu languages offline. If a language pack for the system engine is missing that is fine — the offline engine runs first. For best results screenshot normal, unrotated text.</p>
+          </article>
+          <article class="support-card reveal" data-delay="5">
+            <h3>Translation stopped working</h3>
+            <p>Google and MyMemory are free and keyless but rate-limited. Switch provider in Settings → Translation service, or add a free DeepL / Yandex API key.</p>
+          </article>
+          <article class="support-card reveal" data-delay="6">
+            <h3>Report a bug or ask for a feature</h3>
+            <p>Open an issue on GitHub with the version, OS and what you did. For private messages use the contact form below.</p>
+            <div class="support-links">
+              <a class="btn small primary" href="https://github.com/mreclick/ScreenGlass/issues/new/choose" target="_blank" rel="noopener">Open an issue</a>
+              <a class="btn small ghost" href="https://github.com/mreclick/ScreenGlass/tree/main/docs" target="_blank" rel="noopener">Documentation</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------------ FAQ -->
+      <section id="faq" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Questions</span>
+          <h2>Frequently asked</h2>
+        </div>
+        <div class="faq-list" id="faq-list">
+          <details class="faq-item reveal">
+            <summary>Is ScreenGlass really free?</summary>
+            <p>Yes. It is MIT-licensed open source. Translation providers have their own limits: Google and MyMemory work without a key, DeepL and Yandex need a free API key stored only on your machine.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Does it upload my screenshots?</summary>
+            <p>No. OCR runs entirely on your device with the bundled engine. Only the recognised text is sent to the translation service you select. There is no telemetry.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Which languages are supported?</summary>
+            <p>English, Русский, Українська, Deutsch, Français, Español, Italiano, Português, Polski, Türkçe, 中文, 日本語 and 한국어. Text in other languages is left untouched and the app tells you so.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Why does the app run OCR offline first?</summary>
+            <p>Windows language packs often miss Chinese, Japanese and Korean, and then the system engine returns Latin noise. The bundled Tesseract build reads all 13 languages offline, so it is the primary engine; system OCR is only the fallback.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>How does translation in place work?</summary>
+            <p>Each recognised line is translated on its own and painted over the same text band on a translucent glass plate. The side panel keeps the full text; you can switch the language right there and it re-translates immediately.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Can I choose the translation font?</summary>
+            <p>Yes: the ScreenGlass pixel font (default), the system font, or Terraria's Andy Bold bundled with the app. Chinese, Japanese and Korean always keep their bundled Noto Sans fonts.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>How do I send a private message to the developer?</summary>
+            <p>Sign in with GitHub in the Contact section and write there. Messages are visible only to mreclick — other users can never read them.</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Where do saved screenshots go?</summary>
+            <p>By default to <code>Pictures/ScreenGlass</code>. You can pick any folder in Settings → Saving → Change folder, and reset it to default at any time.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- -------------------------------------------------------- CONTACT -->
+      <section id="contact" class="section">
+        <div class="section-head reveal">
+          <span class="kicker">Get in touch</span>
+          <h2>Contact</h2>
+          <p>Sign in with GitHub to write to the developer. Only the owner of this site can read the messages.</p>
+        </div>
+
+        <div class="contact-grid">
+          <article class="contact-card reveal" id="contact-form-card">
+            <div id="contact-guest">
+              <h3>Sign in to write</h3>
+              <p>
+                Messages are tied to your GitHub account so the developer knows who wrote and can
+                reply. Nothing is posted publicly.
+              </p>
+              <button class="btn primary" id="btn-signin-contact" type="button">
+                <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38C13.71 14.53 16 11.54 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+                Sign in with GitHub
+              </button>
+              <p class="hint" id="auth-hint"></p>
+              <div class="dev-login hidden" id="dev-login">
+                <label for="dev-login-name">Local preview sign-in (dev only)</label>
+                <div class="dev-login-row">
+                  <input id="dev-login-name" type="text" placeholder="GitHub login, e.g. mreclick" autocomplete="off" spellcheck="false" />
+                  <button class="btn small ghost" id="btn-dev-login" type="button">Enter</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="contact-user" class="hidden">
+              <h3 id="contact-user-title">Write a message</h3>
+              <p class="contact-who">
+                Signed in as <strong id="contact-login"></strong>
+                <span class="role-pill hidden" id="owner-pill">owner</span>
+              </p>
+              <form id="message-form" class="message-form">
+                <label class="field">
+                  <span>Subject</span>
+                  <input id="msg-subject" type="text" maxlength="120" placeholder="Bug, idea, question…" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>Message</span>
+                  <textarea id="msg-body" rows="6" maxlength="4000" required placeholder="Write your message to mreclick…"></textarea>
+                </label>
+                <div class="form-row">
+                  <button class="btn primary" id="btn-send-message" type="submit">Send message</button>
+                  <span class="form-hint" id="msg-count">0 / 4000</span>
+                </div>
+              </form>
+              <div class="my-messages" id="my-messages"></div>
+            </div>
+          </article>
+
+          <article class="contact-card inbox reveal hidden" id="inbox-card">
+            <div class="inbox-head">
+              <div>
+                <h3>Inbox</h3>
+                <p class="inbox-sub">Only you, mreclick, can read these messages.</p>
+              </div>
+              <div class="inbox-actions">
+                <span class="unread-pill" id="inbox-unread">0 unread</span>
+                <button class="btn small ghost" id="btn-mark-read" type="button">Mark all read</button>
+                <button class="btn small ghost" id="btn-inbox-refresh" type="button">Refresh</button>
+              </div>
+            </div>
+            <div class="inbox-list" id="inbox-list"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-brand">
+        <img src="assets/logo.png" width="24" height="24" alt="" />
+        <span>ScreenGlass</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="https://github.com/mreclick/ScreenGlass" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/mreclick/ScreenGlass/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/mreclick/ScreenGlass/issues" target="_blank" rel="noopener">Issues</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <p class="footer-copy">© <span id="year">2026</span> mreclick · MIT · Built with Rust + Tauri v2 · No telemetry</p>
+    </footer>
+
+    <div class="toast-host" id="toasts" aria-live="polite"></div>
+    <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+      <button class="lightbox-close" id="lightbox-close" aria-label="Close preview">×</button>
+      <img id="lightbox-img" alt="" />
+    </div>
+
+    <script src="app.js?v=5"></script>
+  </body>
+</html>
