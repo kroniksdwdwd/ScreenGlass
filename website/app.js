@@ -449,6 +449,7 @@
     if (state.staticSite) {
       // GitHub Pages has no OAuth backend: take the visitor to the Contact
       // card where the note explains where sign-in is available.
+      toast("GitHub sign-in requires the Node server deployment — not available on static github.io", "");
       const contact = $("contact");
       if (contact) {
         const offset = $("nav").getBoundingClientRect().height + 24;
@@ -548,6 +549,7 @@
       $("inbox-card").classList.add("hidden");
       document.querySelector(".contact-grid").classList.remove("has-inbox");
       $("dev-login").classList.toggle("hidden", state.staticSite || !state.config.devLogin);
+      $("auth-hint").classList.toggle("static-note", state.staticSite);
       $("auth-hint").textContent = state.staticSite
         ? "This is the static GitHub Pages preview. GitHub sign-in and private messages become available when the site runs on the bundled Node server."
         : state.config.oauth

@@ -1641,6 +1641,16 @@ main {
 .toast.out {
   animation: toast-out 0.28s ease both;
 }
+.hint.static-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(59, 125, 237, 0.1);
+  border: 1px solid rgba(59, 125, 237, 0.32);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 @keyframes toast-in {
   from {
     opacity: 0;
