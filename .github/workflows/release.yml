@@ -65,7 +65,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Build bundles
+      - name: Build bundles (attempt 1)
+        id: build1
+        continue-on-error: true
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Build bundles (attempt 2)
+        id: build2
+        if: steps.build1.outcome == 'failure'
+        continue-on-error: true
+        run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Build bundles (attempt 3)
+        if: steps.build1.outcome == 'failure' && steps.build2.outcome == 'failure'
         run: npx tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
       # Assets are staged into out/ with a fixed, readable order:

@@ -1,4 +1,4 @@
-﻿//! Translation through the public Google Translate endpoint
+//! Translation through the public Google Translate endpoint
 //! (`translate_a/single`). No API key is required and no credentials are
 //! stored by ScreenGlass.
 
@@ -152,8 +152,7 @@ pub async fn translate_with(
     // request then gets its own detection.
     if trimmed.contains('\n') {
         let lines: Vec<String> = trimmed.lines().map(str::to_string).collect();
-        let (translated, source) =
-            translate_many_with(provider, api_key, &lines, target).await?;
+        let (translated, source) = translate_many_with(provider, api_key, &lines, target).await?;
         return Ok(TranslationOutput {
             text: translated.join("\n").trim().to_string(),
             source_language: source,
@@ -337,49 +336,181 @@ async fn request(
 /// garbles every language column in the screenshot.
 const LANGUAGE_LABELS: &[&str] = &[
     // English names.
-    "english", "russian", "ukrainian", "german", "french", "spanish", "italian",
-    "portuguese", "polish", "turkish", "chinese", "japanese", "korean",
+    "english",
+    "russian",
+    "ukrainian",
+    "german",
+    "french",
+    "spanish",
+    "italian",
+    "portuguese",
+    "polish",
+    "turkish",
+    "chinese",
+    "japanese",
+    "korean",
     // Cyrillic autonyms and Russian exonyms.
-    "английский", "русский", "украинский", "українська", "немецкий",
-    "французский", "испанский", "итальянский", "португальский", "польский",
-    "турецкий", "китайский", "японский", "корейский",
+    "английский",
+    "русский",
+    "украинский",
+    "українська",
+    "немецкий",
+    "французский",
+    "испанский",
+    "итальянский",
+    "португальский",
+    "польский",
+    "турецкий",
+    "китайский",
+    "японский",
+    "корейский",
     // German.
-    "englisch", "russisch", "ukrainisch", "deutsch", "französisch", "spanisch",
-    "italienisch", "portugiesisch", "polnisch", "türkisch", "chinesisch",
-    "japanisch", "koreanisch",
+    "englisch",
+    "russisch",
+    "ukrainisch",
+    "deutsch",
+    "französisch",
+    "spanisch",
+    "italienisch",
+    "portugiesisch",
+    "polnisch",
+    "türkisch",
+    "chinesisch",
+    "japanisch",
+    "koreanisch",
     // French.
-    "anglais", "russe", "ukrainien", "allemand", "français", "espagnol",
-    "italien", "portugais", "polonais", "turc", "chinois", "japonais",
+    "anglais",
+    "russe",
+    "ukrainien",
+    "allemand",
+    "français",
+    "espagnol",
+    "italien",
+    "portugais",
+    "polonais",
+    "turc",
+    "chinois",
+    "japonais",
     "coréen",
     // Spanish.
-    "inglés", "ruso", "ucraniano", "alemán", "francés", "español", "italiano",
-    "portugués", "polaco", "turco", "chino", "japonés", "coreano",
+    "inglés",
+    "ruso",
+    "ucraniano",
+    "alemán",
+    "francés",
+    "español",
+    "italiano",
+    "portugués",
+    "polaco",
+    "turco",
+    "chino",
+    "japonés",
+    "coreano",
     // Italian.
-    "inglese", "russo", "tedesco", "francese", "spagnolo", "portoghese",
-    "polacco", "cinese", "giapponese",
+    "inglese",
+    "russo",
+    "tedesco",
+    "francese",
+    "spagnolo",
+    "portoghese",
+    "polacco",
+    "cinese",
+    "giapponese",
     // Portuguese.
-    "inglês", "alemão", "francês", "espanhol", "português", "polonês",
-    "chinês", "japonês",
+    "inglês",
+    "alemão",
+    "francês",
+    "espanhol",
+    "português",
+    "polonês",
+    "chinês",
+    "japonês",
     // Polish.
-    "angielski", "rosyjski", "ukraiński", "niemiecki", "francuski", "hiszpański",
-    "włoski", "portugalski", "polski", "turecki", "chiński", "japoński",
+    "angielski",
+    "rosyjski",
+    "ukraiński",
+    "niemiecki",
+    "francuski",
+    "hiszpański",
+    "włoski",
+    "portugalski",
+    "polski",
+    "turecki",
+    "chiński",
+    "japoński",
     "koreański",
     // Turkish.
-    "ingilizce", "almanca", "fransızca", "ispanyolca", "italyanca",
-    "portekizce", "lehçe", "türkçe", "çince", "japonca", "korece", "rusça",
+    "ingilizce",
+    "almanca",
+    "fransızca",
+    "ispanyolca",
+    "italyanca",
+    "portekizce",
+    "lehçe",
+    "türkçe",
+    "çince",
+    "japonca",
+    "korece",
+    "rusça",
     // Chinese.
-    "中文", "汉语", "漢語", "简体中文", "繁體中文", "中国语", "中國語", "英语",
-    "英語", "俄语", "俄語", "日语", "日語", "韩语", "韓語", "德语", "德語",
-    "法语", "法語", "西班牙语", "西班牙語", "意大利语", "意大利語", "葡萄牙语",
-    "葡萄牙語", "波兰语", "波蘭語", "土耳其语", "土耳其語", "乌克兰语",
+    "中文",
+    "汉语",
+    "漢語",
+    "简体中文",
+    "繁體中文",
+    "中国语",
+    "中國語",
+    "英语",
+    "英語",
+    "俄语",
+    "俄語",
+    "日语",
+    "日語",
+    "韩语",
+    "韓語",
+    "德语",
+    "德語",
+    "法语",
+    "法語",
+    "西班牙语",
+    "西班牙語",
+    "意大利语",
+    "意大利語",
+    "葡萄牙语",
+    "葡萄牙語",
+    "波兰语",
+    "波蘭語",
+    "土耳其语",
+    "土耳其語",
+    "乌克兰语",
     "烏克蘭語",
     // Japanese.
-    "日本語", "中国語", "ロシア語", "韓国語", "ドイツ語", "フランス語",
-    "スペイン語", "イタリア語", "ポルトガル語", "ポーランド語", "トルコ語",
+    "日本語",
+    "中国語",
+    "ロシア語",
+    "韓国語",
+    "ドイツ語",
+    "フランス語",
+    "スペイン語",
+    "イタリア語",
+    "ポルトガル語",
+    "ポーランド語",
+    "トルコ語",
     "ウクライナ語",
     // Korean.
-    "한국어", "조선어", "영어", "러시아어", "중국어", "일본어", "독일어",
-    "프랑스어", "스페인어", "이탈리아어", "포르투갈어", "폴란드어", "터키어",
+    "한국어",
+    "조선어",
+    "영어",
+    "러시아어",
+    "중국어",
+    "일본어",
+    "독일어",
+    "프랑스어",
+    "스페인어",
+    "이탈리아어",
+    "포르투갈어",
+    "폴란드어",
+    "터키어",
     "우크라이나어",
 ];
 
@@ -622,11 +753,7 @@ pub fn detect_source(text: &str) -> Option<&'static str> {
     if total == 0 {
         return None;
     }
-    let dominant = cyrillic
-        .max(han)
-        .max(kana)
-        .max(hangul)
-        .max(latin);
+    let dominant = cyrillic.max(han).max(kana).max(hangul).max(latin);
     if dominant * 4 < total * 3 {
         // Mixed script line (e.g. "3. Español — про еду"): let the service detect.
         return None;
@@ -766,10 +893,7 @@ async fn request_best(
 /// Parse the `clients5` payload: `[["text","en"]]` or `[["a","en"],["b","en"]]`.
 pub fn parse_clients5(json: &Value) -> Result<(String, String), TranslateError> {
     let first = json.get(0).ok_or(TranslateError::Parse)?;
-    let nested = first
-        .get(0)
-        .map(|value| value.is_array())
-        .unwrap_or(false);
+    let nested = first.get(0).map(|value| value.is_array()).unwrap_or(false);
     let pair = if nested {
         first.get(0).ok_or(TranslateError::Parse)?
     } else {
@@ -833,10 +957,7 @@ async fn request_deepl(
     } else {
         DEEPL_PRO_ENDPOINT
     };
-    let mut form: Vec<(&str, String)> = vec![
-        ("text", text.to_string()),
-        ("target_lang", lang),
-    ];
+    let mut form: Vec<(&str, String)> = vec![("text", text.to_string()), ("target_lang", lang)];
     if let Some(source) = source {
         form.push(("source_lang", deepl_source(source)));
     }
@@ -1089,15 +1210,9 @@ mod tests {
         assert!(outside_menu(
             "Αυτό είναι ένα ελληνικό κείμενο που δεν μεταφράζεται."
         ));
-        assert!(outside_menu(
-            "هذا نص عربي لا يوجد في قائمة اللغات."
-        ));
-        assert!(outside_menu(
-            "זהו טקסט עברי שאינו מופיע ברשימת השפות."
-        ));
-        assert!(outside_menu(
-            "นี่คือข้อความภาษาไทยที่ไม่อยู่ในรายการภาษา"
-        ));
+        assert!(outside_menu("هذا نص عربي لا يوجد في قائمة اللغات."));
+        assert!(outside_menu("זהו טקסט עברי שאינו מופיע ברשימת השפות."));
+        assert!(outside_menu("นี่คือข้อความภาษาไทยที่ไม่อยู่ในรายการภาษา"));
         assert!(outside_menu(
             "Umělá inteligence mění způsob, jakým pracujeme."
         ));
@@ -1157,7 +1272,10 @@ mod tests {
         assert_eq!(split_language_label("12. Español — про еду"), None);
         assert_eq!(split_language_label("Note: this is not a language."), None);
         assert_eq!(split_language_label("Hello: this is a sentence."), None);
-        assert_eq!(split_language_label("Русский: Отчёт готов."), Some(("Русский:", "Отчёт готов.")));
+        assert_eq!(
+            split_language_label("Русский: Отчёт готов."),
+            Some(("Русский:", "Отчёт готов."))
+        );
     }
 
     #[tokio::test]

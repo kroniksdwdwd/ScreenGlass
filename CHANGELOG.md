@@ -29,6 +29,10 @@ All notable changes to ScreenGlass are documented here. The format follows
   takes focus on the next tick, pointerdown no longer steals it, and closing clears
   the editor state before hiding so the blur handler cannot commit or re-enter
   unexpectedly. Text is committed on Enter or when clicking elsewhere.
+- **Text size.** The toolbar slider that controls pen/arrow thickness now switches to a
+  12-120 px text size control (labelled in px) when the Text tool is selected. Dragging
+  it resizes the text being typed live, and the chosen size is remembered for the next
+  text annotation; switching back to Pen/Arrow restores the 2-14 thickness slider.
 
 ## [0.1.9] - 2026-12-16
 

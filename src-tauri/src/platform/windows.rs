@@ -216,7 +216,10 @@ fn engine_for(tag: &str) -> Result<OcrEngine, OcrError> {
     let language = Language::CreateLanguage(&windows::core::HSTRING::from(tag))
         .map_err(|e| OcrError::Failed(e.message()))?;
     OcrEngine::TryCreateFromLanguage(&language).map_err(|e| {
-        OcrError::Unavailable(format!("The {tag} OCR engine is unavailable: {}", e.message()))
+        OcrError::Unavailable(format!(
+            "The {tag} OCR engine is unavailable: {}",
+            e.message()
+        ))
     })
 }
 

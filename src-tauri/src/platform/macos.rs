@@ -255,9 +255,8 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
             if auto_supported {
                 let _: () = msg_send![request, setAutomaticallyDetectsLanguage: true];
             } else {
-                let mutable_class = Class::get("NSMutableArray").ok_or_else(|| {
-                    OcrError::Unavailable("NSMutableArray is unavailable".into())
-                })?;
+                let mutable_class = Class::get("NSMutableArray")
+                    .ok_or_else(|| OcrError::Unavailable("NSMutableArray is unavailable".into()))?;
                 let languages: *mut Object = msg_send![mutable_class, array];
                 for (code, _) in VISION_LANGUAGES {
                     let ns_lang = ns_string(code)?;

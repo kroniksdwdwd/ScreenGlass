@@ -225,8 +225,16 @@ fn overlay_lines(
     }
     // `target / upload` maps the uploaded image back to the selection; the
     // `upload / max_*` part undoes ocr.space's internal scaling.
-    let upload_factor_w = if upload_w > 1.0 { target_w / upload_w } else { 1.0 };
-    let upload_factor_h = if upload_h > 1.0 { target_h / upload_h } else { 1.0 };
+    let upload_factor_w = if upload_w > 1.0 {
+        target_w / upload_w
+    } else {
+        1.0
+    };
+    let upload_factor_h = if upload_h > 1.0 {
+        target_h / upload_h
+    } else {
+        1.0
+    };
     let inner_w = if max_right > upload_w * 1.02 && max_right > 1.0 {
         upload_w / max_right
     } else {
@@ -358,10 +366,9 @@ async fn send(
             status.as_u16()
         )));
     }
-    let payload = response
-        .json::<Value>()
-        .await
-        .map_err(|error| OcrError::Failed(format!("Could not read the ocr.space reply: {error}")))?;
+    let payload = response.json::<Value>().await.map_err(|error| {
+        OcrError::Failed(format!("Could not read the ocr.space reply: {error}"))
+    })?;
     Ok((payload, upload))
 }
 
@@ -507,13 +514,8 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let (lines, language) = finish(
-            payload,
-            None,
-            &RgbaImage::new(500, 100),
-            (500.0, 100.0),
-        )
-        .unwrap();
+        let (lines, language) =
+            finish(payload, None, &RgbaImage::new(500, 100), (500.0, 100.0)).unwrap();
         assert_eq!(language, "zh-CN");
         assert_eq!(lines[0].language, "zh-CN");
     }
@@ -554,7 +556,8 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let (lines, _) = finish(payload, Some("de"), &RgbaImage::new(10, 10), (10.0, 10.0)).unwrap();
+        let (lines, _) =
+            finish(payload, Some("de"), &RgbaImage::new(10, 10), (10.0, 10.0)).unwrap();
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].text, "Hallo");
     }

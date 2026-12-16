@@ -403,9 +403,7 @@ pub async fn run_ocr(
         Ok(output) => ocr::text_band_report(&image, &output.regions),
         Err(_) => ocr::BandReport::default(),
     };
-    let partial = language == "auto"
-        && bands.missed >= 2
-        && bands.missed * 2 >= bands.total;
+    let partial = language == "auto" && bands.missed >= 2 && bands.missed * 2 >= bands.total;
 
     // A local result that found text but skipped whole lines is returned right
     // away with `partial: true`. The overlay then retries with the bundled
@@ -447,11 +445,7 @@ pub async fn run_ocr(
     }
 }
 
-fn web_ocr_output(
-    lines: Vec<ocr::OcrLine>,
-    language: String,
-    duration_ms: u128,
-) -> ocr::OcrOutput {
+fn web_ocr_output(lines: Vec<ocr::OcrLine>, language: String, duration_ms: u128) -> ocr::OcrOutput {
     let text = lines
         .iter()
         .map(|line| line.text.trim().to_string())
@@ -510,14 +504,10 @@ pub async fn translate_text(
     }
 
     let provider = translation::Provider::from_name(&settings.translate_provider);
-    let output = translation::translate_with(
-        provider,
-        &settings.translate_api_key,
-        &cleaned,
-        &target,
-    )
-    .await
-    .map_err(|e| e.to_string())?;
+    let output =
+        translation::translate_with(provider, &settings.translate_api_key, &cleaned, &target)
+            .await
+            .map_err(|e| e.to_string())?;
 
     {
         let mut cache = state.translation_cache.lock().unwrap();

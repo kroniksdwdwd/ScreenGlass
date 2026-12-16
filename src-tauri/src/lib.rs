@@ -111,9 +111,7 @@ pub fn run() {
                 api.prevent_close();
                 if window.label() == tray::PANEL_LABEL {
                     tray::hide_panel(window.app_handle());
-                } else if cfg!(target_os = "windows")
-                    && window.label() == overlay::OVERLAY_LABEL
-                {
+                } else if cfg!(target_os = "windows") && window.label() == overlay::OVERLAY_LABEL {
                     overlay::close(window.app_handle());
                 } else {
                     let _ = window.hide();

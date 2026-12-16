@@ -78,7 +78,13 @@ pub fn open(app: &AppHandle) {
                     });
                 }
 
-                if let Some(window) = ensure_overlay(&app, outcome.width, outcome.height, outcome.origin_x, outcome.origin_y) {
+                if let Some(window) = ensure_overlay(
+                    &app,
+                    outcome.width,
+                    outcome.height,
+                    outcome.origin_x,
+                    outcome.origin_y,
+                ) {
                     let _ = window
                         .set_position(PhysicalPosition::new(outcome.origin_x, outcome.origin_y));
                     let _ = window.set_size(PhysicalSize::new(outcome.width, outcome.height));
@@ -110,23 +116,20 @@ fn ensure_overlay(
     if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
         return Some(window);
     }
-    let window = WebviewWindowBuilder::new(
-        app,
-        OVERLAY_LABEL,
-        WebviewUrl::App("overlay.html".into()),
-    )
-    .title("ScreenGlass Overlay")
-    .inner_size(width as f64, height as f64)
-    .resizable(false)
-    .decorations(false)
-    .transparent(true)
-    .visible(false)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .shadow(false)
-    .focused(true)
-    .build()
-    .ok()?;
+    let window =
+        WebviewWindowBuilder::new(app, OVERLAY_LABEL, WebviewUrl::App("overlay.html".into()))
+            .title("ScreenGlass Overlay")
+            .inner_size(width as f64, height as f64)
+            .resizable(false)
+            .decorations(false)
+            .transparent(true)
+            .visible(false)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .shadow(false)
+            .focused(true)
+            .build()
+            .ok()?;
     #[cfg(target_os = "macos")]
     {
         let _ = window.set_visible_on_all_workspaces(true);
@@ -201,5 +204,3 @@ pub fn prepare_windows(app: &AppHandle) {
         }
     }
 }
-
-

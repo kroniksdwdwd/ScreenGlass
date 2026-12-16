@@ -24,6 +24,10 @@ being taken.
   next tick, pointerdown no longer steals it, and closing clears the editor state before
   hiding so the blur handler cannot commit or re-enter unexpectedly. Typed text is
   committed with Enter (or by clicking elsewhere) and works with undo/redo and colours.
+- **Text size.** With the Text tool selected, the toolbar slider that controls pen/arrow
+  thickness becomes a 12-120 px font-size slider (label shows the size in px). Dragging
+  it resizes the text being typed live; the chosen size is remembered for the next text
+  annotation, and switching back to Pen/Arrow restores the 2-14 thickness range.
 - **Linux and macOS are unchanged**: their preloaded windows stay as before (about 70 MB,
   which is expected there).
 

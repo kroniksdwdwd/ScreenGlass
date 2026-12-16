@@ -37,6 +37,7 @@
     tool: "select",
     color: "#68A7FF",
     thickness: 4,
+    textSize: 26,
     shapes: [],
     redo: [],
     drag: null,
@@ -408,7 +409,7 @@
   ui.addEventListener("pointerdown", (event) => {
     if (!S.payload || event.button !== 0) return;
     const point = pointerPos(event);
-    closeTextEditor(false);
+    if (S.editing) closeTextEditor(true);
 
     if (S.tool === "text") {
       // Keep the browser's mousedown default from moving focus back to the
@@ -558,7 +559,7 @@
   function startTextEditor(point) {
     const editor = $("text-editor");
     const input = $("text-input");
-    const size = Math.round((18 + S.thickness * 2) * S.dpr);
+    const size = Math.round(S.textSize * S.dpr);
     editor.classList.remove("hidden");
     editor.style.left = `${point.x / S.dpr}px`;
     editor.style.top = `${point.y / S.dpr}px`;
@@ -631,12 +632,23 @@
       closeTextEditor(false);
     }
   });
-  $("text-input").addEventListener("blur", () => {
-    if (S.editing) {
-      const input = $("text-input");
-      if (input.value.trim()) commitText();
-      else closeTextEditor(false);
+  $("text-input").addEventListener("blur", (event) => {
+    if (!S.editing) return;
+    // Keep editing while the user adjusts colour or text size in the toolbar.
+    if (event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest("#toolbar")) {
+      return;
     }
+    const input = $("text-input");
+    if (input.value.trim()) commitText();
+    else closeTextEditor(false);
+  });
+  // Toolbar buttons (colour swatches) must not take focus away from the text
+  // editor; the size slider is exempt because it needs to be dragged.
+  $("toolbar").addEventListener("mousedown", (event) => {
+    if (!S.editing) return;
+    const target = event.target;
+    if (target.closest('input[type="range"]') || target.closest(".tool[data-tool]")) return;
+    event.preventDefault();
   });
 
   // ---------------------------------------------------------------- actions
@@ -1478,6 +1490,7 @@
 
   // ------------------------------------------------------------------- tools
   function setTool(tool) {
+    if (S.editing && tool !== S.tool) closeTextEditor(true);
     S.tool = tool;
     document.querySelectorAll(".tool[data-tool]").forEach((button) => {
       button.classList.toggle("active", button.dataset.tool === tool);
@@ -1487,7 +1500,7 @@
       .filter((c) => !c.startsWith("tool-"))
       .join(" ");
     document.body.classList.add("tool-" + tool);
-    if (tool !== "select") closeTextEditor(false);
+    syncSizeControl();
   }
 
   document.querySelectorAll(".tool[data-tool]").forEach((button) => {
@@ -1502,9 +1515,44 @@
     });
   });
 
+  // The same slider controls line thickness for pen/arrow and font size for
+  // the Text tool, where it switches to a 12-120 px range.
+  function syncSizeControl() {
+    const slider = $("thickness");
+    const label = $("thickness-value");
+    if (S.tool === "text") {
+      slider.min = "12";
+      slider.max = "120";
+      slider.value = String(S.textSize);
+      slider.title = "Text size";
+      label.textContent = `${S.textSize}px`;
+    } else {
+      slider.min = "2";
+      slider.max = "14";
+      slider.value = String(S.thickness);
+      slider.title = "Line thickness";
+      label.textContent = String(S.thickness);
+    }
+  }
+
   $("thickness").addEventListener("input", (event) => {
-    S.thickness = Number(event.target.value);
-    $("thickness-value").textContent = String(S.thickness);
+    const value = Number(event.target.value);
+    if (S.tool === "text") {
+      S.textSize = value;
+      $("thickness-value").textContent = `${value}px`;
+      if (S.editing) {
+        S.editing.size = Math.round(value * S.dpr);
+        const input = $("text-input");
+        input.style.fontSize = `${value}px`;
+        autoGrow();
+      }
+      return;
+    }
+    S.thickness = value;
+    $("thickness-value").textContent = String(value);
+  });
+  $("thickness").addEventListener("change", () => {
+    if (S.editing) $("text-input").focus({ preventScroll: true });
   });
 
   $("btn-undo").addEventListener("click", undo);

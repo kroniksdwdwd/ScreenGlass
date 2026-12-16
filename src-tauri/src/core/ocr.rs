@@ -71,11 +71,7 @@ pub struct OcrWord {
 }
 
 fn line_score(line: &OcrLine) -> usize {
-    let letters = line
-        .text
-        .chars()
-        .filter(|c| c.is_alphanumeric())
-        .count();
+    let letters = line.text.chars().filter(|c| c.is_alphanumeric()).count();
     let script = dominant_script(&line.text);
     let purity = script_purity(&line.text, script);
     let script_matches = script
@@ -304,8 +300,12 @@ const SCRIPTS: [Script; 10] = [
 
 fn script_of_char(c: char) -> Option<Script> {
     Some(match c as u32 {
-        0x0041..=0x005A | 0x0061..=0x007A | 0x00C0..=0x024F | 0x1E00..=0x1EFF
-        | 0x2C60..=0x2C7F | 0xA720..=0xA7FF => Script::Latin,
+        0x0041..=0x005A
+        | 0x0061..=0x007A
+        | 0x00C0..=0x024F
+        | 0x1E00..=0x1EFF
+        | 0x2C60..=0x2C7F
+        | 0xA720..=0xA7FF => Script::Latin,
         0x0370..=0x03FF | 0x1F00..=0x1FFF => Script::Greek,
         0x0400..=0x052F => Script::Cyrillic,
         0x0590..=0x05FF => Script::Hebrew,
@@ -349,16 +349,12 @@ fn language_scripts(tag: &str) -> &'static [Script] {
     const THAI: &[Script] = &[Script::Thai];
     const DEVANAGARI: &[Script] = &[Script::Devanagari];
 
-    let base = tag
-        .split(['-', '_'])
-        .next()
-        .unwrap_or(tag)
-        .to_lowercase();
+    let base = tag.split(['-', '_']).next().unwrap_or(tag).to_lowercase();
     match base.as_str() {
-        "en" | "eng" | "de" | "deu" | "fr" | "fra" | "es" | "spa" | "it" | "ita" | "pt"
-        | "por" | "pl" | "pol" | "tr" | "tur" | "nl" | "sv" | "da" | "nb" | "fi" | "cs" | "sk"
-        | "hu" | "ro" | "hr" | "sl" | "lt" | "lv" | "et" | "id" | "ms" | "vi" | "az" | "uz"
-        | "ca" | "gl" | "eu" | "sq" | "cy" | "ga" | "is" | "mt" | "af" | "sw" => LATIN,
+        "en" | "eng" | "de" | "deu" | "fr" | "fra" | "es" | "spa" | "it" | "ita" | "pt" | "por"
+        | "pl" | "pol" | "tr" | "tur" | "nl" | "sv" | "da" | "nb" | "fi" | "cs" | "sk" | "hu"
+        | "ro" | "hr" | "sl" | "lt" | "lv" | "et" | "id" | "ms" | "vi" | "az" | "uz" | "ca"
+        | "gl" | "eu" | "sq" | "cy" | "ga" | "is" | "mt" | "af" | "sw" => LATIN,
         "ru" | "rus" | "uk" | "ukr" | "bg" | "sr" | "mk" | "be" | "kk" | "ky" | "mn" | "tg" => {
             CYRILLIC
         }
@@ -377,10 +373,7 @@ fn language_scripts(tag: &str) -> &'static [Script] {
 /// Intersection over the smaller box. Lines from different engines have
 /// slightly different boxes, so a plain IoU would miss duplicates.
 fn overlap_ratio(a: &OcrLine, b: &OcrLine) -> f32 {
-    box_overlap(
-        (a.x, a.y, a.width, a.height),
-        (b.x, b.y, b.width, b.height),
-    )
+    box_overlap((a.x, a.y, a.width, a.height), (b.x, b.y, b.width, b.height))
 }
 
 fn box_overlap(a: (f32, f32, f32, f32), b: (f32, f32, f32, f32)) -> f32 {
@@ -699,8 +692,9 @@ pub fn text_band_report(img: &RgbaImage, regions: &[OcrRegion]) -> BandReport {
         let mut histogram = [0usize; 256];
         for x in 0..sw {
             let pixel = scaled.get_pixel(x as u32, y as u32);
-            let luma = (pixel[0] as usize * 299 + pixel[1] as usize * 587 + pixel[2] as usize * 114)
-                / 1000;
+            let luma =
+                (pixel[0] as usize * 299 + pixel[1] as usize * 587 + pixel[2] as usize * 114)
+                    / 1000;
             histogram[luma.min(255)] += 1;
         }
         let mut accumulated = 0usize;
@@ -714,8 +708,9 @@ pub fn text_band_report(img: &RgbaImage, regions: &[OcrRegion]) -> BandReport {
         }
         for x in 0..sw {
             let pixel = scaled.get_pixel(x as u32, y as u32);
-            let luma = (pixel[0] as isize * 299 + pixel[1] as isize * 587 + pixel[2] as isize * 114)
-                / 1000;
+            let luma =
+                (pixel[0] as isize * 299 + pixel[1] as isize * 587 + pixel[2] as isize * 114)
+                    / 1000;
             if (luma - median as isize).abs() > 48 {
                 *row += 1;
             }
