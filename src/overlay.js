@@ -408,10 +408,12 @@
   ui.addEventListener("pointerdown", (event) => {
     if (!S.payload || event.button !== 0) return;
     const point = pointerPos(event);
-    ui.setPointerCapture(event.pointerId);
     closeTextEditor(false);
 
     if (S.tool === "text") {
+      // Keep the browser's mousedown default from moving focus back to the
+      // page right after the editor textarea is focused.
+      event.preventDefault();
       if (!S.selection || !inside(point, S.selection)) {
         toast("Select an area first", "info");
         return;
@@ -419,6 +421,8 @@
       startTextEditor(point);
       return;
     }
+
+    ui.setPointerCapture(event.pointerId);
 
     if (S.tool === "select") {
       const handle = hitHandle(point);
@@ -563,9 +567,16 @@
     input.style.lineHeight = "1.22";
     input.value = "";
     input.rows = 1;
-    input.focus();
     S.editing = { x: point.x, y: point.y, size };
     autoGrow();
+    // Focus on the next tick: focusing synchronously inside pointerdown is
+    // undone by the browser's default mousedown focus change, which blurred
+    // the textarea right away so nothing could be typed.
+    setTimeout(() => {
+      if (!S.editing) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+    }, 0);
   }
 
   function autoGrow() {
@@ -587,23 +598,24 @@
       S.editing = null;
       return;
     }
-    if (commit) {
-      const input = $("text-input");
-      const text = input.value.trim();
-      if (S.editing && text) {
-        S.shapes.push({
-          kind: "text",
-          at: { x: S.editing.x, y: S.editing.y },
-          text,
-          color: S.color,
-          size: S.editing.size,
-        });
-        S.redo = [];
-      }
-    }
-    editor.classList.add("hidden");
-    $("text-input").value = "";
+    const editing = S.editing;
+    const input = $("text-input");
+    const text = input.value.trim();
+    // Clear the editing state before hiding so the textarea's blur handler
+    // does not commit or re-enter while the editor is being closed.
     S.editing = null;
+    editor.classList.add("hidden");
+    input.value = "";
+    if (commit && editing && text) {
+      S.shapes.push({
+        kind: "text",
+        at: { x: editing.x, y: editing.y },
+        text,
+        color: S.color,
+        size: editing.size,
+      });
+      S.redo = [];
+    }
     requestRender();
     updateUndoButtons();
   }
