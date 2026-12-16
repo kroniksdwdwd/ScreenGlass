@@ -4,6 +4,19 @@ All notable changes to ScreenGlass are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.11] - 2026-12-16
+
+### Fixed
+
+- **Text tool on the screenshot.** Picking the Text tool and clicking inside the selected
+  region showed the dashed text box, but nothing could be typed: focusing the textarea
+  inside the pointer handler was immediately undone by the browser's default mousedown
+  focus change, which blurred and closed the editor. The editor now takes focus on the
+  next tick, pointerdown no longer steals it, and closing the editor clears its state
+  before hiding so the blur handler cannot commit or re-enter unexpectedly.
+- Undo/redo and colours keep working with typed text (text is committed on Enter or
+  when clicking elsewhere).
+
 ## [0.1.10] - 2026-12-16
 
 ### Fixed
