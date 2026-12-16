@@ -1,0 +1,9 @@
+name = "screenglass-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "screenglass-db"
+database_id = "92d3cda2-63cb-4320-8a63-254a0520a78e"

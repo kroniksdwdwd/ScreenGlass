@@ -5,15 +5,39 @@
   const $ = (id) => document.getElementById(id);
   const STATIC_HOST =
     location.protocol === "file:" || location.hostname.endsWith(".github.io");
-  // Relative API paths keep the static site working from any sub-path
-  // (e.g. https://mreclick.github.io/ScreenGlass/); the Node server serves
-  // the same paths at the origin root.
+  // On GitHub Pages the API lives on Cloudflare Workers (meta name="sg-api").
+  // The local Node server serves the same API paths at the origin root.
+  const API_META = document.querySelector('meta[name="sg-api"]');
+  const API_BASE =
+    STATIC_HOST && API_META ? String(API_META.getAttribute("content") || "").replace(/\/+$/, "") : "";
+  const CAN_API = !STATIC_HOST || Boolean(API_BASE);
+  const TOKEN_KEY = "sg_token";
+  const getToken = () => {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (_) {
+      return "";
+    }
+  };
+  const setToken = (token) => {
+    try {
+      if (token) localStorage.setItem(TOKEN_KEY, token);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (_) {
+      /* ignore storage errors */
+    }
+  };
   const api = async (path, options = {}) => {
-    const url = path.replace(/^\/+/, "");
-    const res = await fetch(url, {
-      credentials: "same-origin",
-      headers: options.body ? { "Content-Type": "application/json" } : undefined,
+    const headers = { ...(options.headers || {}) };
+    if (options.body) headers["Content-Type"] = "application/json";
+    if (API_BASE) {
+      const token = getToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+    const res = await fetch(`${API_BASE}${path}`, {
+      credentials: API_BASE ? "omit" : "same-origin",
       ...options,
+      headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
     let data = null;
@@ -365,7 +389,7 @@
   }
 
   async function loadRelease() {
-    if (STATIC_HOST) return;
+    if (!CAN_API) return;
     try {
       const rel = await api("/api/release");
       if (!rel || !rel.version) return;
@@ -458,11 +482,27 @@
       return;
     }
     if (!state.config.oauth) {
+      if (API_BASE) {
+        toast("GitHub sign-in is not configured on the API yet", "err");
+        return;
+      }
       const dev = $("dev-login");
       dev.classList.remove("hidden");
       $("auth-hint").textContent =
         "GitHub OAuth is not configured on this server yet — use the local preview sign-in below.";
       $("dev-login-name").focus();
+      return;
+    }
+    if (API_BASE) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      const clientState = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      try {
+        sessionStorage.setItem("sg_oauth_state", clientState);
+      } catch (_) {
+        /* ignore */
+      }
+      const returnTo = location.origin + location.pathname;
+      window.location.href = `${API_BASE}/api/auth/github?return_to=${encodeURIComponent(returnTo)}&state=${encodeURIComponent(clientState)}`;
       return;
     }
     window.location.href = "api/auth/github";
@@ -495,6 +535,7 @@
     } catch (_) {
       /* ignore */
     }
+    setToken("");
     state.user = null;
     state.messages = [];
     if (pollTimer) clearInterval(pollTimer);
@@ -548,13 +589,16 @@
       $("contact-user").classList.add("hidden");
       $("inbox-card").classList.add("hidden");
       document.querySelector(".contact-grid").classList.remove("has-inbox");
-      $("dev-login").classList.toggle("hidden", state.staticSite || !state.config.devLogin);
+      const hostedStatic = Boolean(API_BASE);
+      $("dev-login").classList.toggle("hidden", state.staticSite || hostedStatic || !state.config.devLogin);
       $("auth-hint").classList.toggle("static-note", state.staticSite);
       $("auth-hint").textContent = state.staticSite
-        ? "This is the static GitHub Pages preview. GitHub sign-in and private messages become available when the site runs on the bundled Node server."
+        ? "This static GitHub Pages copy has no API configured, so sign-in and private messages are unavailable."
         : state.config.oauth
           ? ""
-          : "This preview server has no GitHub OAuth app configured, so the local sign-in below is enabled for testing.";
+          : hostedStatic
+            ? "GitHub sign-in is not configured yet on the API."
+            : "This preview server has no GitHub OAuth app configured, so the local sign-in below is enabled for testing.";
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
@@ -758,9 +802,9 @@
   $("user-inbox-link").addEventListener("click", () => closeUserMenu());
 
   async function boot() {
-    if (STATIC_HOST) {
-      // GitHub Pages / static hosting has no API. Keep the site usable and
-      // hide the local preview sign-in so nobody can fake an owner session.
+    if (!CAN_API) {
+      // Static GitHub Pages without an API configured: keep the site usable
+      // and never offer a fake login.
       state.staticSite = true;
       state.config = { oauth: false, devLogin: false };
     } else {
@@ -768,6 +812,7 @@
         const cfg = await api("/api/config");
         if (!cfg || typeof cfg !== "object" || typeof cfg.devLogin !== "boolean") throw new Error("not the app server");
         state.config = cfg;
+        state.staticSite = false;
       } catch (_) {
         state.staticSite = true;
         state.config = { oauth: false, devLogin: false };
@@ -778,8 +823,9 @@
       const me = await api("/api/me");
       state.owner = me.owner || "mreclick";
       state.user = me.user || null;
-    } catch (_) {
+    } catch (error) {
       state.user = null;
+      if (API_BASE && error && error.status === 401) setToken("");
     }
     renderAuth();
     if (state.user) await loadMessages(true);
@@ -789,15 +835,49 @@
     }
   }
 
-  // Handle the OAuth redirect result.
+  // Handle the OAuth redirect result before booting so a Worker token is
+  // already stored (and sent as Authorization) when /api/me is requested.
   const params = new URLSearchParams(window.location.search);
+  let afterAuth = null;
   if (params.has("auth")) {
     const result = params.get("auth");
-    if (result === "ok") toast("Signed in with GitHub", "ok");
-    else if (result === "error") toast(`GitHub sign-in failed: ${params.get("reason") || "unknown error"}`, "err");
-    if (result === "ok" || result === "error") {
+    const stateParam = params.get("state") || "";
+    const tokenParam = params.get("token") || "";
+    if (result === "ok") {
+      if (API_BASE) {
+        let expected = "";
+        try {
+          expected = sessionStorage.getItem("sg_oauth_state") || "";
+        } catch (_) {
+          /* ignore */
+        }
+        if (tokenParam && expected && stateParam === expected) {
+          setToken(tokenParam);
+          afterAuth = { kind: "ok", message: "Signed in with GitHub" };
+        } else {
+          afterAuth = { kind: "err", message: "GitHub sign-in failed: state verification failed, try again" };
+        }
+        try {
+          sessionStorage.removeItem("sg_oauth_state");
+        } catch (_) {
+          /* ignore */
+        }
+      } else {
+        afterAuth = { kind: "ok", message: "Signed in with GitHub" };
+      }
+    } else if (result === "error") {
+      afterAuth = { kind: "err", message: `GitHub sign-in failed: ${params.get("reason") || "unknown error"}` };
+      try {
+        sessionStorage.removeItem("sg_oauth_state");
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    if (afterAuth) {
       params.delete("auth");
       params.delete("reason");
+      params.delete("token");
+      params.delete("state");
       const query = params.toString();
       const clean = window.location.pathname + (query ? `?${query}` : "") + "#contact";
       window.history.replaceState(null, "", clean);
@@ -811,5 +891,7 @@
     }
   }
 
-  boot();
+  boot().then(() => {
+    if (afterAuth) toast(afterAuth.message, afterAuth.kind);
+  });
 })();

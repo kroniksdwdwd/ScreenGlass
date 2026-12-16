@@ -37,3 +37,6 @@ qa/promo/
 
 # Website runtime data (messages, sessions)
 website/data/
+
+# Local Cloudflare Workers build cache
+website/worker/.wrangler/
