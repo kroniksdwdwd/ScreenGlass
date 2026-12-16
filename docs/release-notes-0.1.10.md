@@ -17,6 +17,13 @@ being taken.
   ScreenGlass.
 - Choosing a screenshots folder still works: the panel is kept alive while the native
   folder dialog is open and is released right after the choice is saved.
+- **Text tool on the screenshot.** Choosing the Text tool and clicking inside the selected
+  region showed the dashed text box, but nothing could be typed: focusing the textarea
+  inside the pointer handler was immediately undone by the browser's default mousedown
+  focus change, which blurred and closed the editor. The editor now takes focus on the
+  next tick, pointerdown no longer steals it, and closing clears the editor state before
+  hiding so the blur handler cannot commit or re-enter unexpectedly. Typed text is
+  committed with Enter (or by clicking elsewhere) and works with undo/redo and colours.
 - **Linux and macOS are unchanged**: their preloaded windows stay as before (about 70 MB,
   which is expected there).
 
