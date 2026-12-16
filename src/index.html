@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost" />
   <title>ScreenGlass</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/fonts/noto.css" />
   <link rel="stylesheet" href="panel.css" />
 </head>
 <body>
@@ -137,12 +138,39 @@
                 <option value="de">Deutsch</option>
                 <option value="fr">Français</option>
                 <option value="es">Español</option>
+                <option value="it">Italiano</option>
+                <option value="pt">Português</option>
+                <option value="pl">Polski</option>
+                <option value="tr">Türkçe</option>
+                <option value="zh-CN">中文（简体）</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
               </select>
             </label>
+            <p class="note" id="ocr-note">Auto runs every installed language pack, so mixed-language screenshots are recognised.</p>
+            <label class="field">
+              <span>Online OCR fallback</span>
+              <span class="switch" id="switch-ocr-web" role="switch"><span class="knob"></span></span>
+            </label>
+            <label class="field column">
+              <span>ocr.space API key</span>
+              <input id="input-ocr-key" type="text" placeholder="helloworld (public test key)" autocomplete="off" spellcheck="false" />
+            </label>
+            <p class="note" id="ocr-web-note">Only used when the system engine finds no text at all. The selected area is then uploaded to api.ocr.space.</p>
+            <p class="note" id="ocr-offline-note">If the system engine finds nothing or skips whole lines, ScreenGlass retries with the bundled Tesseract engine — no key and no network. All 13 menu languages are included; automatic mode loads English, Russian, Chinese, Japanese and Korean, and a language you pick explicitly is loaded instead.</p>
             <label class="field">
               <span>Translate to</span>
               <select id="select-target"></select>
             </label>
+            <label class="field">
+              <span>Translation font</span>
+              <select id="select-font">
+                <option value="pixel">Pixel (ScreenGlass)</option>
+                <option value="system">System font</option>
+                <option value="andy">Terraria (Andy Bold)</option>
+              </select>
+            </label>
+            <p class="note">Applies to the translated text and to the text painted on the screenshot. Chinese, Japanese and Korean always keep their bundled Noto fonts.</p>
           </div>
         </div>
 
@@ -156,10 +184,14 @@
                 <option value="jpeg">JPEG</option>
               </select>
             </label>
-            <label class="field">
-              <span>Beautify</span>
+            <div class="field">
+              <span class="field-label">
+                Beautify
+                <button class="help" id="help-beautify" type="button" aria-label="What does Beautify do?" aria-describedby="beautify-tip">?</button>
+                <span class="help-tip" id="beautify-tip" role="tooltip">Rounds the corners of the saved screenshot and makes everything outside them transparent — no frame, padding or shadow. Rounded exports are always saved as PNG, and the capture itself is unchanged.</span>
+              </span>
               <span class="switch" id="switch-beautify" role="switch"><span class="knob"></span></span>
-            </label>
+            </div>
             <label class="field">
               <span>Copy after saving</span>
               <span class="switch" id="switch-copy" role="switch"><span class="knob"></span></span>
@@ -167,6 +199,10 @@
             <div class="field column">
               <span>Folder</span>
               <code id="save-dir" class="path">&mdash;</code>
+              <div class="folder-actions">
+                <button class="btn ghost small" id="btn-folder" type="button">Change folder</button>
+                <button class="btn ghost small" id="btn-folder-default" type="button">Default</button>
+              </div>
             </div>
           </div>
         </div>

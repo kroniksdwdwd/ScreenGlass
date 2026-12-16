@@ -2,52 +2,503 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>ScreenGlass screenshot sample</title>
+    <title>ScreenGlass OCR &amp; translation test page</title>
     <style>
-      :root { color-scheme: light; }
+      :root {
+        color-scheme: light;
+        --ink: #141821;
+        --muted: #5b647a;
+        --line: #dfe6f5;
+        --accent: #3b7ded;
+      }
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        padding: 48px 56px 72px;
-        font-family: "Segoe UI", system-ui, sans-serif;
-        color: #141821;
+        padding: 40px 28px 80px;
+        font-family: "Segoe UI", "Leelawadee UI", "Nirmala UI", "Microsoft YaHei",
+          "Malgun Gothic", "Yu Gothic UI", Tahoma, system-ui, sans-serif;
+        color: var(--ink);
         background: #f6f8fc;
         line-height: 1.5;
       }
-      h1 { font-size: 30px; margin: 0 0 8px; }
-      h2 { font-size: 20px; margin: 36px 0 10px; color: #2b3550; }
-      p { font-size: 20px; max-width: 780px; margin: 0 0 14px; }
-      .muted { color: #5b647a; font-size: 15px; }
+      .wrap { max-width: 1080px; margin: 0 auto; }
       .card {
-        max-width: 860px;
         background: #ffffff;
-        border: 1px solid #dfe6f5;
+        border: 1px solid var(--line);
         border-radius: 16px;
-        padding: 26px 30px;
-        box-shadow: 0 10px 30px rgba(20, 24, 33, 0.06);
+        padding: 24px 28px;
+        margin: 0 0 18px;
+        box-shadow: 0 10px 30px rgba(20, 24, 33, 0.05);
       }
+      .card.dark {
+        background: #141821;
+        color: #e8eeff;
+        border-color: #2a3450;
+      }
+      h1 { font-size: 30px; margin: 0 0 10px; }
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        margin: 0 0 8px;
+      }
+      h3 {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        font-size: 17px;
+        margin: 22px 0 6px;
+      }
+      h3:first-of-type { margin-top: 4px; }
+      p { font-size: 18px; max-width: 860px; margin: 0 0 12px; }
+      .lead { font-size: 18px; color: #2b3550; }
+      .muted { color: var(--muted); font-size: 14px; }
+      .dark .muted { color: #9fb0d6; }
+      .code {
+        font: 600 12px/1 "Cascadia Mono", Consolas, monospace;
+        color: var(--accent);
+        background: #eaf1ff;
+        border: 1px solid #cfe0ff;
+        border-radius: 999px;
+        padding: 5px 9px;
+      }
+      .dark .code { background: #1e2946; border-color: #33436b; color: #9cc2ff; }
+      .expect {
+        margin: 14px 0 0;
+        padding: 10px 12px;
+        font-size: 13px;
+        color: #3d4a66;
+        background: #f1f5ff;
+        border-left: 3px solid var(--accent);
+        border-radius: 6px;
+      }
+      .dark .expect { color: #b8c6e8; background: #1a2237; }
+      .block {
+        border-top: 1px solid #edf1f9;
+        margin-top: 18px;
+        padding-top: 4px;
+      }
+      .block:first-of-type { border-top: 0; margin-top: 0; }
+      .how { margin: 6px 0 0; padding-left: 20px; color: #37425c; font-size: 15px; }
+      .how li { margin: 0 0 6px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 36px; }
+      .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 40px; }
+      .small { font-size: 12px; }
+      .tiny { font-size: 10px; }
+      .big { font-size: 30px; }
+      .serif { font-family: Georgia, "Times New Roman", "Yu Mincho", SimSun, serif; }
+      .mono { font-family: "Cascadia Mono", Consolas, "MS Gothic", monospace; }
+      .bold { font-weight: 700; }
+      .italic { font-style: italic; }
+      .upper { text-transform: uppercase; letter-spacing: 1px; }
+      .tight { letter-spacing: -0.5px; }
+      .wide { letter-spacing: 6px; }
+      .low { color: #b9c2d6; }
+      .rtl { direction: rtl; text-align: right; }
+      .pill {
+        display: inline-block;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0 8px 8px 0;
+      }
+      .pill.ghost { background: #eef3ff; color: #2b4f96; border: 1px solid #cddfff; }
+      .pill.danger { background: #e5484d; }
+      pre {
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        background: #0f1424;
+        color: #d7e3ff;
+        border-radius: 10px;
+        font: 13px/1.55 "Cascadia Mono", Consolas, "MS Gothic", monospace;
+        overflow-x: auto;
+        max-width: 860px;
+      }
+      .swatch {
+        display: inline-block;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 16px;
+        margin: 0 8px 8px 0;
+      }
+      .bg-blue { background: #3b7ded; color: #fff; }
+      .bg-dark { background: #141821; color: #fff; }
+      .bg-yellow { background: #ffe066; color: #141821; }
+      .bg-green { background: #d3f9d8; color: #0b3d1a; }
+      hr { border: 0; border-top: 1px dashed var(--line); margin: 18px 0; }
     </style>
   </head>
   <body>
-    <div class="card">
-      <h1>ScreenGlass sample text</h1>
-      <p class="muted">Select any block below with ScreenGlass (Alt+Q) and press Translate.</p>
+    <div class="wrap">
+      <section class="card">
+        <h1>ScreenGlass OCR &amp; translation test page</h1>
+        <p class="lead">
+          Select any block with ScreenGlass (<strong>Alt+Q</strong>), press
+          <strong>Translate</strong>, and compare the result with the expectation line under
+          the block.
+        </p>
+        <ul class="how">
+          <li>All 13 languages from the app menu must be detected and translated line by line.</li>
+          <li>Languages marked <em>not in the menu</em> must stay unchanged; the panel reports
+            how many lines were skipped.</li>
+          <li>CJK, RTL, mixed-script and typography blocks test script detection, line boxes and
+            font coverage.</li>
+          <li>Numbers, dates and code should keep their symbols after translation.</li>
+        </ul>
+      </section>
 
-      <h2>English</h2>
-      <p>The quick brown fox jumps over the lazy dog.</p>
-      <p>Screenshots stay on your device; only the recognised text is sent for translation.</p>
-      <p>Select a region, translate it, and the translation appears right over the original words.</p>
+      <!-- ============================== MENU LANGUAGES ============================== -->
+      <section class="card">
+        <h2>1. All 13 menu languages <span class="code">menu</span></h2>
+        <p class="muted">Each language is its own line pair so per-line detection gets tested.</p>
 
-      <h2>Русский</h2>
-      <p>Быстрая коричневая лиса прыгает через ленивую собаку.</p>
-      <p>Снимки экрана остаются на вашем устройстве, на перевод отправляется только распознанный текст.</p>
+        <div class="block">
+          <h3>English <span class="code">en</span></h3>
+          <p lang="en">Artificial intelligence is changing the way we work.</p>
+          <p lang="en">Screenshots stay on your device; only the recognised text is sent for translation.</p>
+        </div>
 
-      <h2>Deutsch</h2>
-      <p>Der schnelle braune Fuchs springt über den faulen Hund.</p>
-      <p>Bildschirmfotos bleiben auf deinem Gerät, nur der erkannte Text wird übersetzt.</p>
+        <div class="block">
+          <h3>Русский <span class="code">ru</span></h3>
+          <p lang="ru">Искусственный интеллект меняет то, как мы работаем.</p>
+          <p lang="ru">Снимки экрана остаются на вашем устройстве, на перевод отправляется только распознанный текст.</p>
+        </div>
 
-      <h2>Français</h2>
-      <p>Le rapide renard brun saute par-dessus le chien paresseux.</p>
-      <p>Les captures d'écran restent sur votre appareil, seul le texte reconnu est traduit.</p>
+        <div class="block">
+          <h3>Українська <span class="code">uk</span></h3>
+          <p lang="uk">Штучний інтелект змінює те, як ми працюємо.</p>
+          <p lang="uk">Знімки екрана залишаються на вашому пристрої, на переклад надсилається лише розпізнаний текст.</p>
+        </div>
+
+        <div class="block">
+          <h3>Deutsch <span class="code">de</span></h3>
+          <p lang="de">Künstliche Intelligenz verändert die Art und Weise, wie wir arbeiten.</p>
+          <p lang="de">Bildschirmfotos bleiben auf deinem Gerät; nur der erkannte Text wird übersetzt.</p>
+        </div>
+
+        <div class="block">
+          <h3>Français <span class="code">fr</span></h3>
+          <p lang="fr">L'intelligence artificielle change notre façon de travailler.</p>
+          <p lang="fr">Les captures d'écran restent sur votre appareil ; seul le texte reconnu est traduit.</p>
+        </div>
+
+        <div class="block">
+          <h3>Español <span class="code">es</span></h3>
+          <p lang="es">La inteligencia artificial está cambiando nuestra forma de trabajar.</p>
+          <p lang="es">Las capturas de pantalla se quedan en tu dispositivo; solo se traduce el texto reconocido.</p>
+        </div>
+
+        <div class="block">
+          <h3>Italiano <span class="code">it</span></h3>
+          <p lang="it">L'intelligenza artificiale sta cambiando il nostro modo di lavorare.</p>
+          <p lang="it">Gli screenshot restano sul tuo dispositivo; viene tradotto solo il testo riconosciuto.</p>
+        </div>
+
+        <div class="block">
+          <h3>Português <span class="code">pt</span></h3>
+          <p lang="pt">A inteligência artificial está a mudar a forma como trabalhamos.</p>
+          <p lang="pt">As capturas de ecrã ficam no seu dispositivo; só o texto reconhecido é traduzido.</p>
+        </div>
+
+        <div class="block">
+          <h3>Polski <span class="code">pl</span></h3>
+          <p lang="pl">Sztuczna inteligencja zmienia sposób, w jaki pracujemy.</p>
+          <p lang="pl">Zrzuty ekranu pozostają na Twoim urządzeniu; tłumaczony jest tylko rozpoznany tekst.</p>
+        </div>
+
+        <div class="block">
+          <h3>Türkçe <span class="code">tr</span></h3>
+          <p lang="tr">Yapay zekâ çalışma şeklimizi değiştiriyor.</p>
+          <p lang="tr">Ekran görüntüleri cihazınızda kalır; yalnızca tanınan metin çevrilir.</p>
+        </div>
+
+        <div class="block">
+          <h3>中文（简体） <span class="code">zh-CN</span></h3>
+          <p lang="zh-CN">人工智能正在改变我们的工作方式。</p>
+          <p lang="zh-CN">截图保留在你的设备上，只有识别出的文字会被发送去翻译。</p>
+        </div>
+
+        <div class="block">
+          <h3>日本語 <span class="code">ja</span></h3>
+          <p lang="ja">人工知能は私たちの働き方を変えています。</p>
+          <p lang="ja">スクリーンショットは端末に残り、認識されたテキストだけが翻訳に送られます。</p>
+        </div>
+
+        <div class="block">
+          <h3>한국어 <span class="code">ko</span></h3>
+          <p lang="ko">인공지능은 우리가 일하는 방식을 바꾸고 있습니다.</p>
+          <p lang="ko">스크린샷은 기기에 남아 있고, 인식된 텍스트만 번역으로 전송됩니다.</p>
+        </div>
+
+        <p class="expect">Expected: every block is recognised in its own script and translated to the
+          current target language.</p>
+      </section>
+
+      <!-- ============================== OUTSIDE THE MENU ============================== -->
+      <section class="card">
+        <h2>2. Languages not in the menu <span class="code">skip</span></h2>
+        <p class="muted">These must stay exactly as written. The panel may show “N lines left unchanged”.</p>
+
+        <div class="block">
+          <h3>Ελληνικά <span class="code">el</span></h3>
+          <p lang="el">Αυτό είναι ένα ελληνικό κείμενο που δεν μεταφράζεται.</p>
+        </div>
+
+        <div class="block">
+          <h3>العربية <span class="code">ar</span></h3>
+          <p class="rtl" lang="ar">هذا نص عربي لا يوجد في قائمة اللغات.</p>
+        </div>
+
+        <div class="block">
+          <h3>עברית <span class="code">he</span></h3>
+          <p class="rtl" lang="he">זהו טקסט עברי שאינו מופיע ברשימת השפות.</p>
+        </div>
+
+        <div class="block">
+          <h3>Nederlands <span class="code">nl</span></h3>
+          <p lang="nl">De kat zit op de mat en kijkt naar de vogels.</p>
+          <p lang="nl">Deze zin staat niet in de lijst met talen van de app.</p>
+        </div>
+
+        <div class="block">
+          <h3>Čeština <span class="code">cs</span></h3>
+          <p lang="cs">Umělá inteligence mění způsob, jakým pracujeme.</p>
+        </div>
+
+        <div class="block">
+          <h3>ไทย <span class="code">th</span></h3>
+          <p lang="th">นี่คือข้อความภาษาไทยที่ไม่อยู่ในรายการภาษา</p>
+        </div>
+
+        <div class="block">
+          <h3>Svenska <span class="code">sv</span></h3>
+          <p lang="sv">Konstgjord intelligens förändrar hur vi arbetar.</p>
+        </div>
+
+        <div class="block">
+          <h3>हिन्दी <span class="code">hi</span></h3>
+          <p lang="hi">यह हिन्दी पाठ ऐप की सूची में नहीं है।</p>
+        </div>
+
+        <p class="expect">Expected: unchanged text, no translation, a skipped-lines note.</p>
+      </section>
+
+      <!-- ============================== MIXED LANGUAGES ============================== -->
+      <section class="card">
+        <h2>3. Mixed languages on one screen <span class="code">mixed</span></h2>
+
+        <div class="block">
+          <h3>One line, five scripts</h3>
+          <p>Привет, world! 你好，世界！ こんにちは、世界！ 안녕하세요, 세계! Γειά σου κόσμε!</p>
+        </div>
+
+        <div class="block">
+          <h3>Six lines, six languages</h3>
+          <p>Hello, this line is English.</p>
+          <p>Эта строка на русском языке.</p>
+          <p>Diese Zeile ist auf Deutsch.</p>
+          <p>Cette ligne est en français.</p>
+          <p>この行は日本語です。</p>
+          <p>이 줄은 한국어입니다.</p>
+        </div>
+
+        <div class="block">
+          <h3>Mixed UI error block</h3>
+          <p>Fehler 404: Seite nicht gefunden — Страница не найдена — Page not found</p>
+          <p>Проверьте соединение · Check your connection · Verbindung prüfen</p>
+        </div>
+
+        <p class="expect">Expected: each line is detected separately; the Greek part stays unchanged,
+          the rest is translated.</p>
+      </section>
+
+      <!-- ============================== NUMBERS AND DATES ============================== -->
+      <section class="card">
+        <h2>4. Numbers, dates, currency, units <span class="code">data</span></h2>
+
+        <div class="block">
+          <p>Order #A-1042 · 2 499,00 ₽ · 17.12.2026 · 14:35</p>
+          <p>Von 1.250,50 € auf 980,00 € — Rabatt 21,6 %</p>
+          <p>東京都渋谷区 1-2-3 · 〒150-0002 · 03-1234-5678</p>
+          <p>Скидка 15 % до 31 декабря 2026 года. Итого: 12 750 ₽.</p>
+          <p>Temp: +21.5 °C · Wind 3.4 m/s · Humidity 56 % · 1013 hPa</p>
+        </div>
+
+        <p class="expect">Expected: digits, separators, currency symbols and dates keep their meaning;
+          punctuation stays intact.</p>
+      </section>
+
+      <!-- ============================== SHORT TEXTS ============================== -->
+      <section class="card">
+        <h2>5. Single words and short phrases <span class="code">short</span></h2>
+
+        <div class="block">
+          <p>Continue</p>
+          <p>Отмена</p>
+          <p>Speichern</p>
+          <p>保存</p>
+          <p>취소</p>
+          <p>Annuler</p>
+          <p>No.</p>
+          <p>OK</p>
+        </div>
+
+        <p class="expect">Expected: short lines are still translated; “OK” and “No.” may remain.</p>
+      </section>
+
+      <!-- ============================== PUNCTUATION ============================== -->
+      <section class="card">
+        <h2>6. Quotes, brackets and punctuation <span class="code">punct</span></h2>
+
+        <div class="block">
+          <p>He said, "It's fine." She didn't agree…</p>
+          <p>«Он сказал: „Всё хорошо“.» — и ушёл.</p>
+          <p>（测试）【重要】「こんにちは」『世界』《示例》</p>
+          <p>Costs $5 &amp; €4 — a 20% discount (today only)!</p>
+          <p>Email: test@example.com · Site: https://example.com/a?b=1&amp;c=2</p>
+        </div>
+
+        <p class="expect">Expected: brackets, quotes, URLs and the ampersand survive translation.</p>
+      </section>
+
+      <!-- ============================== LONG TEXT ============================== -->
+      <section class="card">
+        <h2>7. Wrapped paragraph <span class="code">long</span></h2>
+
+        <div class="block">
+          <p>
+            Artificial intelligence is changing the way we work, learn and communicate.
+            Modern tools can understand text, images and speech, but they still need clear
+            instructions and careful review. A screenshot tool should keep the original layout,
+            recognise each line correctly and show the translation exactly where the source text was.
+          </p>
+          <p lang="ru">
+            Искусственный интеллект меняет то, как мы работаем, учимся и общаемся.
+            Современные инструменты понимают текст, изображения и речь, но им всё ещё нужны
+            понятные инструкции и внимательная проверка. Инструмент для скриншотов должен
+            сохранять исходный макет, корректно распознавать каждую строку и показывать перевод
+            ровно там, где был исходный текст.
+          </p>
+        </div>
+
+        <p class="expect">Expected: one box per visual line; the translation covers the block without
+          spilling outside the selection.</p>
+      </section>
+
+      <!-- ============================== TYPOGRAPHY ============================== -->
+      <section class="card">
+        <h2>8. Typography and contrast <span class="code">fonts</span></h2>
+
+        <div class="block">
+          <h3>Size</h3>
+          <p class="tiny">Tiny 10 px: The quick brown fox jumps over the lazy dog.</p>
+          <p class="small">Small 12 px: The quick brown fox jumps over the lazy dog.</p>
+          <p>The quick brown fox jumps over the lazy dog.</p>
+          <p class="big">Big 30 px: Hello, world!</p>
+        </div>
+
+        <div class="block">
+          <h3>Style</h3>
+          <p class="bold">Bold: Save your changes before closing the window.</p>
+          <p class="italic">Italic: Save your changes before closing the window.</p>
+          <p class="serif">Serif: Save your changes before closing the window.</p>
+          <p class="mono">Monospace: Save your changes before closing the window.</p>
+          <p class="upper">Uppercase: save your changes before closing the window.</p>
+          <p class="wide">Wide spacing</p>
+          <p class="tight">Tight spacing: Save your changes before closing the window.</p>
+        </div>
+
+        <div class="block">
+          <h3>Contrast and backgrounds</h3>
+          <p class="low">Low contrast grey text on a white background.</p>
+          <p><span class="swatch bg-blue">White on blue</span><span class="swatch bg-dark">White on dark</span><span class="swatch bg-yellow">Dark on yellow</span><span class="swatch bg-green">Dark on green</span></p>
+        </div>
+
+        <p class="expect">Expected: small and low-contrast text is still recognised; no missing glyphs.</p>
+      </section>
+
+      <!-- ============================== DARK CARD ============================== -->
+      <section class="card dark">
+        <h2>9. Dark background <span class="code">dark</span></h2>
+        <p>Light text on a dark card: Screenshots stay on your device.</p>
+        <p lang="ru">Светлый текст на тёмной карточке: снимки остаются на устройстве.</p>
+        <p lang="zh-CN">深色卡片上的浅色文字：截图保留在设备上。</p>
+        <p class="muted">Muted line for contrast testing.</p>
+        <p class="expect">Expected: inverted text is recognised and covered by the translation.</p>
+      </section>
+
+      <!-- ============================== UI STRINGS ============================== -->
+      <section class="card">
+        <h2>10. Interface strings <span class="code">ui</span></h2>
+
+        <div class="block">
+          <p>
+            <span class="pill">Save changes</span>
+            <span class="pill ghost">Discard</span>
+            <span class="pill danger">Delete forever</span>
+          </p>
+          <p>Connection lost. Retrying in 5 s…</p>
+          <p>Are you sure you want to remove this file? This action cannot be undone.</p>
+          <p lang="ru">Не удалось подключиться. Повтор через 5 с…</p>
+        </div>
+
+        <p class="expect">Expected: buttons and messages are read as separate lines and translated.</p>
+      </section>
+
+      <!-- ============================== CODE ============================== -->
+      <section class="card">
+        <h2>11. Code and technical text <span class="code">code</span></h2>
+
+        <div class="block">
+          <pre>fn main() {
+    println!("Hello, world!");
+}</pre>
+          <pre>SELECT id, name FROM users WHERE id = 42 ORDER BY name;</pre>
+          <pre>https://example.com/path?q=test&amp;lang=ru#section</pre>
+          <p>Version 2.4.1 · build 20261217 · SHA256: 9f2c…a71b</p>
+        </div>
+
+        <p class="expect">Expected: code keeps quotes, braces and symbols; translation must not mangle it.</p>
+      </section>
+
+      <!-- ============================== COLUMNS ============================== -->
+      <section class="card">
+        <h2>12. Two columns <span class="code">columns</span></h2>
+
+        <div class="cols">
+          <p>English: The report is ready for review.</p>
+          <p>Русский: Отчёт готов к проверке.</p>
+          <p>Deutsch: Der Bericht ist bereit zur Prüfung.</p>
+          <p>Français : Le rapport est prêt pour la relecture.</p>
+          <p>中文：报告已准备好审核。</p>
+          <p>日本語：レポートは確認の準備ができました。</p>
+          <p>한국어: 보고서 검토 준비가 완료되었습니다.</p>
+          <p>Español: El informe está listo para revisar.</p>
+        </div>
+
+        <p class="expect">Expected: each visual row is read left to right, and every cell keeps its own
+          language instead of forcing one language on the whole row.</p>
+      </section>
+
+      <!-- ============================== REPEATED / CACHE ============================== -->
+      <section class="card">
+        <h2>13. Repeated lines and cache <span class="code">repeat</span></h2>
+
+        <div class="block">
+          <p>This line is repeated three times.</p>
+          <p>This line is repeated three times.</p>
+          <p>This line is repeated three times.</p>
+        </div>
+
+        <p class="expect">Expected: each repetition is still painted back over its own line (the cache must
+          not shift line boxes).</p>
+        <hr />
+        <p class="muted">End of the test page. Blocks are independent, so select any of them separately.</p>
+      </section>
     </div>
   </body>
 </html>

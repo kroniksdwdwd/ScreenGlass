@@ -19,6 +19,11 @@ pub struct Settings {
     pub translate_api_key: String,
     /// Preferred OCR language (`auto` lets the OS decide).
     pub ocr_language: String,
+    /// Upload the selection to ocr.space when the local engine cannot read it
+    /// (missing language pack, or no text found at all).
+    pub ocr_web_fallback: bool,
+    /// Optional free ocr.space API key. Empty uses their public test key.
+    pub ocr_api_key: String,
     /// Launch ScreenGlass when the user signs in.
     pub autostart: bool,
     /// Copy result to clipboard after saving.
@@ -33,6 +38,9 @@ pub struct Settings {
     pub save_dir: Option<String>,
     /// Whether the tray icon opens the glass panel on left click.
     pub panel_on_left_click: bool,
+    /// Font for translated text: `pixel`, `system` or `andy`.
+    /// Chinese, Japanese and Korean always keep their Noto fonts.
+    pub translate_font: String,
 }
 
 impl Default for Settings {
@@ -43,6 +51,8 @@ impl Default for Settings {
             translate_provider: "google".to_string(),
             translate_api_key: String::new(),
             ocr_language: "auto".to_string(),
+            ocr_web_fallback: true,
+            ocr_api_key: String::new(),
             autostart: false,
             copy_after_save: false,
             image_format: "png".to_string(),
@@ -50,6 +60,7 @@ impl Default for Settings {
             ui_language: "ru".to_string(),
             save_dir: None,
             panel_on_left_click: true,
+            translate_font: "pixel".to_string(),
         }
     }
 }
@@ -77,6 +88,12 @@ impl Settings {
             _ => "google".to_string(),
         };
         self.translate_api_key = self.translate_api_key.trim().to_string();
+        self.ocr_api_key = self.ocr_api_key.trim().to_string();
+        let font = self.translate_font.trim().to_lowercase();
+        self.translate_font = match font.as_str() {
+            "system" | "andy" => font,
+            _ => "pixel".to_string(),
+        };
     }
 }
 
@@ -120,6 +137,7 @@ mod tests {
         assert_eq!(s.translate_target, "ru");
         assert_eq!(s.image_format, "png");
         assert!(!s.autostart);
+        assert!(s.ocr_web_fallback);
     }
 
     #[test]
@@ -138,6 +156,20 @@ mod tests {
         assert_eq!(s.translate_target, "ru");
         assert_eq!(s.ui_language, "ru");
         assert_eq!(s.ocr_language, "auto");
+        assert_eq!(s.translate_font, "pixel");
+    }
+
+    #[test]
+    fn translate_font_accepts_only_known_values() {
+        let mut s = Settings {
+            translate_font: "Comic Sans".into(),
+            ..Settings::default()
+        };
+        s.normalize();
+        assert_eq!(s.translate_font, "pixel");
+        s.translate_font = "ANDY".into();
+        s.normalize();
+        assert_eq!(s.translate_font, "andy");
     }
 
     #[test]

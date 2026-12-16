@@ -15,10 +15,26 @@
     return tauri.event.listen(event, (e) => handler(e.payload));
   }
 
+  // Native folder picker (tauri-plugin-dialog). A normal browser has no dialog
+  // plugin, so the caller keeps the current folder instead of failing.
+  async function pickFolder(title) {
+    if (!isTauri || !tauri.dialog || !tauri.dialog.open) return null;
+    const picked = await tauri.dialog.open({
+      directory: true,
+      multiple: false,
+      title: title || "Choose a folder",
+    });
+    if (typeof picked === "string") return picked;
+    if (picked && typeof picked.path === "string") return picked.path;
+    return null;
+  }
+
   const mockSettings = {
     hotkey: "Alt+Q",
     translate_target: "ru",
     ocr_language: "auto",
+    ocr_web_fallback: true,
+    ocr_api_key: "",
     autostart: false,
     copy_after_save: true,
     image_format: "png",
@@ -26,6 +42,7 @@
     ui_language: "ru",
     save_dir: null,
     panel_on_left_click: true,
+    translate_font: "pixel",
   };
 
   function mockScreenshot(w, h) {
@@ -118,6 +135,23 @@
           lines: 3,
           duration_ms: 128,
         };
+      case "ocr_languages":
+        return [
+          { code: "en-US", label: "English (United States)" },
+          { code: "ru-RU", label: "Русский" },
+          { code: "de-DE", label: "Deutsch" },
+          { code: "zh-Hans", label: "中文（简体）" },
+          { code: "ja-JP", label: "日本語" },
+        ];
+      case "translate_lines":
+        return {
+          lines: (args.lines || []).map((line) => String(line)),
+          text: (args.lines || []).join("\n"),
+          source_language: "en+ru",
+          target_language: args.target || "ru",
+          provider: "google",
+          duration_ms: 210,
+        };
       case "translate_text":
         return {
           text: "ScreenGlass\nFast screenshot, OCR and translation\nAlt + Q — open the overlay",
@@ -152,6 +186,7 @@
     isTauri,
     invoke,
     listen,
+    pickFolder,
     mockScreenshot,
     platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "Desktop",
   };

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: asset: https://asset.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; connect-src 'self' data: ipc: http://ipc.localhost; worker-src 'self' blob:; child-src 'self' blob:" />
   <title>ScreenGlass Overlay</title>
   <link rel="stylesheet" href="assets/fonts/fonts.css" />
+  <link rel="stylesheet" href="assets/fonts/noto.css" />
   <link rel="stylesheet" href="overlay.css" />
 </head>
 <body>
@@ -117,6 +118,7 @@
       <div class="translation hidden" id="translation">
         <p class="side-label">Translation <span id="translation-target">ru</span></p>
         <pre class="text-box alt" id="translation-text">&mdash;</pre>
+        <p class="translation-warn hidden" id="translation-warn">&mdash;</p>
         <div class="side-actions">
           <button class="btn-mini" id="btn-copy-translation">Copy translation</button>
           <button class="btn-mini hidden" id="btn-cover">Hide on image</button>
@@ -138,6 +140,7 @@
     <textarea id="text-input" rows="1" placeholder="Text&hellip;"></textarea>
   </div>
 
+  <script src="assets/tesseract/tesseract.min.js"></script>
   <script src="bridge.js"></script>
   <script src="overlay.js"></script>
 </body>

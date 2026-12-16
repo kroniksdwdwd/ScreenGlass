@@ -17,7 +17,11 @@
   --danger: #d93838;
   --radius: 0px;
   --row-radius: 12px;
-  --font-pixel: "Pixelify Sans", "Silkscreen", "Segoe UI", system-ui, sans-serif;
+  --font-cjk: "Noto Sans SC", "Noto Sans JP", "Noto Sans KR";
+  --font-pixel: "Pixelify Sans", var(--font-cjk), "Silkscreen", "Segoe UI", system-ui, sans-serif;
+  --font-zh: "Pixelify Sans", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+  --font-ja: "Pixelify Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+  --font-ko: "Pixelify Sans", "Noto Sans KR", "Noto Sans SC", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "SF Mono", ui-monospace, monospace;
 }
 
@@ -37,6 +41,12 @@ html, body {
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
+
+/* Bundled Noto CJK faces: pick the family whose glyph shapes match the
+   language instead of letting the system fallback decide. */
+:lang(zh) { font-family: var(--font-zh); }
+:lang(ja) { font-family: var(--font-ja); }
+:lang(ko) { font-family: var(--font-ko); }
 
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; letter-spacing: inherit; }
 .hidden { display: none !important; }
@@ -346,6 +356,81 @@ kbd.hint {
 .field > span:first-child { color: var(--text-dim); }
 .field.column { flex-direction: column; align-items: stretch; gap: 6px; }
 .field.column > span:first-child { color: var(--text-dim); }
+
+/* Beautify help: a small "?" chip with a tooltip that explains the toggle. */
+.field-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.help {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 24, 35, 0.26);
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1;
+  cursor: help;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.help:hover, .help:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  outline: none;
+}
+.help-tip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 9px);
+  width: 268px;
+  max-width: calc(100vw - 48px);
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.98);
+  color: var(--text);
+  border: 1px solid rgba(20, 24, 35, 0.12);
+  font-size: 12px;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: left;
+  box-shadow: 0 14px 30px rgba(22, 30, 51, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+  z-index: 30;
+  pointer-events: none;
+}
+/* Small arrow that points back at the "?" chip. */
+.help-tip::before {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 26px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border-right: 1px solid rgba(20, 24, 35, 0.12);
+  border-bottom: 1px solid rgba(20, 24, 35, 0.12);
+  transform: rotate(45deg);
+}
+.field-label:hover .help-tip,
+.field-label:focus-within .help-tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.folder-actions { display: flex; gap: 8px; }
+.btn.small { padding: 5px 10px; font-size: 12px; }
+select:disabled { opacity: 0.55; cursor: default; }
 
 select {
   appearance: none;

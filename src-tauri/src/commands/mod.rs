@@ -7,7 +7,7 @@ use image::RgbaImage;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
-use crate::core::{clipboard, drawing, ocr, storage, translation};
+use crate::core::{clipboard, drawing, ocr, ocr_web, storage, translation};
 use crate::platform::EnvironmentReport;
 use crate::settings::Settings;
 use crate::state::{AppInfo, AppState};
@@ -40,9 +40,9 @@ fn beautified(image: RgbaImage, enabled: bool) -> RgbaImage {
     if !enabled {
         return image;
     }
-    let padding = (image.width().min(image.height()) / 14).clamp(20, 64);
-    let radius = (image.width().min(image.height()) / 28).clamp(8, 40);
-    drawing::beautify(&image, padding, radius)
+    // Only the corners change: the frame, padding and shadow are gone.
+    let radius = (image.width().min(image.height()) / 18).clamp(10, 48);
+    drawing::beautify(&image, radius)
 }
 
 // ------------------------------------------------------------------ info
@@ -225,9 +225,12 @@ pub async fn save_image(
     let started = std::time::Instant::now();
     let settings = state.settings.lock().unwrap().clone();
     let image = decode(&data_url)?;
-    let image = beautified(image, beautify.unwrap_or(settings.beautify));
+    let rounded = beautify.unwrap_or(settings.beautify);
+    let image = beautified(image, rounded);
     let (width, height) = image.dimensions();
-    let path = storage::save_capture(&app, &settings, &image)?;
+    // Rounded corners are transparent, which JPEG cannot store: a rounded
+    // export is always a PNG.
+    let path = storage::save_capture(&app, &settings, &image, rounded)?;
     let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
 
     let mut clipboard_ok = None;
@@ -240,10 +243,10 @@ pub async fn save_image(
         width,
         height,
         bytes,
-        format: if settings.image_format == "jpeg" {
-            "jpeg".to_string()
-        } else {
+        format: if rounded || settings.image_format != "jpeg" {
             "png".to_string()
+        } else {
+            "jpeg".to_string()
         },
         duration_ms: started.elapsed().as_millis(),
         clipboard_ok,
@@ -346,25 +349,121 @@ pub fn open_url(url: String) -> Result<(), String> {
 // ------------------------------------------------------------- OCR/translate
 
 #[tauri::command]
+pub fn ocr_languages() -> Vec<crate::platform::OcrLanguage> {
+    crate::platform::ocr_languages()
+}
+
+/// Canonical language label for a block of text. Used by the bundled
+/// Tesseract fallback, which runs in the webview and has no Rust OCR output.
+/// Only languages offered in the app menu are returned (`zh-CN`, `ja`, `ko`,
+/// ...); everything else collapses to `auto`.
+#[tauri::command]
+pub fn detect_text_language(text: String) -> String {
+    ocr::language_of_text(&text)
+}
+
+#[tauri::command]
 pub async fn run_ocr(
     state: State<'_, AppState>,
     data_url: String,
     language: Option<String>,
 ) -> Result<ocr::OcrOutput, String> {
     let settings = state.settings.lock().unwrap().clone();
-    let language = language.unwrap_or(settings.ocr_language);
+    let language = language.unwrap_or_else(|| settings.ocr_language.clone());
     let image = decode(&data_url)?;
     let lang = if language == "auto" {
         None
     } else {
         Some(language.as_str())
     };
+    let started = std::time::Instant::now();
+    let local_image = image.clone();
     let lang_owned = lang.map(|s| s.to_string());
-    let result =
-        tauri::async_runtime::spawn_blocking(move || ocr::recognize(&image, lang_owned.as_deref()))
-            .await
-            .map_err(|e| format!("OCR task failed: {e}"))?;
-    result.map_err(|e| e.to_string())
+    let local = tauri::async_runtime::spawn_blocking(move || {
+        ocr::recognize(&local_image, lang_owned.as_deref())
+    })
+    .await
+    .map_err(|e| format!("OCR task failed: {e}"))?;
+
+    let bands = match &local {
+        Ok(output) => ocr::text_band_report(&image, &output.regions),
+        Err(_) => ocr::BandReport::default(),
+    };
+    let partial = language == "auto"
+        && bands.missed >= 2
+        && bands.missed * 2 >= bands.total;
+
+    // A local result that found text but skipped whole lines is returned right
+    // away with `partial: true`. The overlay then retries with the bundled
+    // offline Tesseract engine, so a missing CJK language pack never uploads
+    // the screenshot. The online service is only used when the local engine
+    // found no text at all or failed.
+    let needs_retry = match &local {
+        Ok(output) => output.text.trim().is_empty(),
+        Err(ocr::OcrError::Empty) => false,
+        Err(_) => true,
+    };
+    if partial || !needs_retry || !settings.ocr_web_fallback {
+        return local
+            .map(|mut output| {
+                output.partial = partial;
+                output
+            })
+            .map_err(|e| e.to_string());
+    }
+
+    // The local engine is always preferred: it is faster, offline and private.
+    // The online fallback only handles "no text" or a hard failure.
+    match ocr_web::recognize(&image, lang, &settings.ocr_api_key).await {
+        Ok((lines, detected)) => Ok(web_ocr_output(
+            lines,
+            detected,
+            started.elapsed().as_millis(),
+        )),
+        Err(web_error) => match local {
+            // The local engine ran fine but saw no text; keep its empty result
+            // so the overlay shows "No text found" instead of an error. Mark a
+            // partial result so the overlay can retry with the bundled engine.
+            Ok(mut output) => {
+                output.partial = partial;
+                Ok(output)
+            }
+            Err(local_error) => Err(format!("{local_error}. {web_error}")),
+        },
+    }
+}
+
+fn web_ocr_output(
+    lines: Vec<ocr::OcrLine>,
+    language: String,
+    duration_ms: u128,
+) -> ocr::OcrOutput {
+    let text = lines
+        .iter()
+        .map(|line| line.text.trim().to_string())
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    let regions = lines
+        .into_iter()
+        .filter(|line| line.width > 1.0 && line.height > 1.0)
+        .map(|line| ocr::OcrRegion {
+            text: line.text,
+            x: line.x.max(0.0),
+            y: line.y.max(0.0),
+            width: line.width,
+            height: line.height,
+        })
+        .collect::<Vec<_>>();
+    ocr::OcrOutput {
+        lines: text.lines().filter(|line| !line.trim().is_empty()).count(),
+        text,
+        engine: "ocr.space (online)".to_string(),
+        language,
+        regions,
+        duration_ms,
+        partial: false,
+    }
 }
 
 #[tauri::command]
@@ -424,6 +523,8 @@ pub struct LinesTranslation {
     pub target_language: String,
     pub provider: String,
     pub duration_ms: u128,
+    /// Lines whose language is not offered in the app menu and were left as is.
+    pub skipped: usize,
 }
 
 /// Translate every OCR line separately so the overlay can place each
@@ -443,12 +544,19 @@ pub async fn translate_lines(
     let started = std::time::Instant::now();
     let mut translated = vec![String::new(); lines.len()];
     let mut pending: Vec<(usize, String)> = Vec::new();
+    let mut skipped = 0usize;
 
     {
         let cache = state.translation_cache.lock().unwrap();
         for (index, line) in lines.iter().enumerate() {
             let trimmed = line.trim();
             if trimmed.is_empty() {
+                continue;
+            }
+            // A language outside the menu is never sent to the provider.
+            if translation::outside_menu(trimmed) {
+                translated[index] = trimmed.to_string();
+                skipped += 1;
                 continue;
             }
             match cache
@@ -493,5 +601,6 @@ pub async fn translate_lines(
         target_language: target,
         provider: provider.name().to_string(),
         duration_ms: started.elapsed().as_millis(),
+        skipped,
     })
 }

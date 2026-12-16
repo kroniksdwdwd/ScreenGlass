@@ -13,7 +13,7 @@ use std::process::Command;
 
 use image::RgbaImage;
 
-use super::{PermissionStatus, PlatformOcr, SessionDetails};
+use super::{OcrLanguage, PermissionStatus, PlatformOcr, SessionDetails};
 use crate::core::ocr::OcrError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -385,10 +385,85 @@ fn tesseract_languages(binary: &PathBuf) -> Vec<String> {
                 .lines()
                 .skip(1)
                 .map(|l| l.trim().to_string())
-                .filter(|l| !l.is_empty())
+                .filter(|l| !l.is_empty() && l != "osd")
                 .collect()
         })
         .unwrap_or_default()
+}
+
+fn app_code(tesseract: &str) -> &str {
+    match tesseract {
+        "eng" => "en",
+        "rus" => "ru",
+        "ukr" => "uk",
+        "deu" => "de",
+        "fra" => "fr",
+        "spa" => "es",
+        "ita" => "it",
+        "por" => "pt",
+        "pol" => "pl",
+        "tur" => "tr",
+        "chi_sim" => "zh-CN",
+        "chi_tra" => "zh-TW",
+        "jpn" => "ja",
+        "kor" => "ko",
+        other => other,
+    }
+}
+
+fn tesseract_code(app: &str) -> String {
+    match app.trim().to_lowercase().as_str() {
+        "en" | "eng" => "eng",
+        "ru" | "rus" => "rus",
+        "uk" | "ukr" => "ukr",
+        "de" | "deu" => "deu",
+        "fr" | "fra" => "fra",
+        "es" | "spa" => "spa",
+        "it" | "ita" => "ita",
+        "pt" | "por" => "por",
+        "pl" | "pol" => "pol",
+        "tr" | "tur" => "tur",
+        "zh" | "zh-cn" | "chi_sim" => "chi_sim",
+        "zh-tw" | "chi_tra" => "chi_tra",
+        "ja" | "jpn" => "jpn",
+        "ko" | "kor" => "kor",
+        other => other,
+    }
+    .to_string()
+}
+
+fn language_label(code: &str) -> &str {
+    match code {
+        "en" => "English",
+        "ru" => "Русский",
+        "uk" => "Українська",
+        "de" => "Deutsch",
+        "fr" => "Français",
+        "es" => "Español",
+        "it" => "Italiano",
+        "pt" => "Português",
+        "pl" => "Polski",
+        "tr" => "Türkçe",
+        "zh-CN" => "中文（简体）",
+        "zh-TW" => "中文（繁體）",
+        "ja" => "日本語",
+        "ko" => "한국어",
+        other => other,
+    }
+}
+
+pub fn ocr_languages() -> Vec<OcrLanguage> {
+    let Some(binary) = tesseract_path() else {
+        return Vec::new();
+    };
+    tesseract_languages(&binary)
+        .into_iter()
+        .map(|tess| {
+            let code = app_code(&tess).to_string();
+            let label = language_label(&code).to_string();
+            OcrLanguage { code, label }
+        })
+        .collect()
 }
 
 pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr, OcrError> {
@@ -404,22 +479,31 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         .map(str::trim)
         .filter(|l| !l.is_empty() && *l != "auto");
     let language = match requested {
-        Some(code) if available.iter().any(|l| l == code) => code.to_string(),
-        _ => {
-            // Prefer Russian + English, then English, then whatever exists.
-            let mut picks: Vec<&str> = vec![];
-            for candidate in ["rus", "eng"] {
-                if available.iter().any(|l| l == candidate) {
-                    picks.push(candidate);
-                }
-            }
-            if picks.is_empty() {
-                available
-                    .first()
-                    .cloned()
-                    .unwrap_or_else(|| "eng".to_string())
+        Some(code) => {
+            let tess = tesseract_code(code);
+            if available.iter().any(|l| l == &tess) {
+                tess
+            } else if available.iter().any(|l| l == code) {
+                code.to_string()
             } else {
-                picks.join("+")
+                return Err(OcrError::Unavailable(format!(
+                    "The {code} OCR language is not installed. Install tesseract-ocr-{tess}. Available: {}.",
+                    if available.is_empty() {
+                        "none".to_string()
+                    } else {
+                        available.join(", ")
+                    }
+                )));
+            }
+        }
+        None => {
+            // Auto: every installed language in one pass, so mixed-language
+            // screenshots are recognised instead of being forced through
+            // Russian + English.
+            if available.is_empty() {
+                "eng".to_string()
+            } else {
+                available.join("+")
             }
         }
     };

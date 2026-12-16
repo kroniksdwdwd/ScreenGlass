@@ -89,82 +89,38 @@ fn rounded_box_sdf(px: f32, py: f32, half_w: f32, half_h: f32, radius: f32) -> f
     outside + qx.max(qy).min(0.0) - r
 }
 
-/// Blend `top` over `bottom` using an 8-bit alpha.
-fn over(bottom: [f32; 3], top: [f32; 3], alpha: f32) -> [f32; 3] {
-    let a = alpha.clamp(0.0, 1.0);
-    [
-        bottom[0] * (1.0 - a) + top[0] * a,
-        bottom[1] * (1.0 - a) + top[1] * a,
-        bottom[2] * (1.0 - a) + top[2] * a,
-    ]
-}
-
-/// Presentation export: gradient background, soft shadow, rounded corners and
-/// a hairline glass border around the screenshot.
-pub fn beautify(src: &RgbaImage, padding: u32, radius: u32) -> RgbaImage {
-    let padding = padding.max(8);
-    let w = src.width() + padding * 2;
-    let h = src.height() + padding * 2;
+/// Rounded export: clips the image to a rounded rectangle and leaves the four
+/// corners fully transparent. No frame, no padding, no shadow — the PNG can be
+/// dropped onto any background.
+pub fn beautify(src: &RgbaImage, radius: u32) -> RgbaImage {
+    let w = src.width().max(1);
+    let h = src.height().max(1);
     let mut out = RgbaImage::new(w, h);
+    let half_w = w as f32 / 2.0;
+    let half_h = h as f32 / 2.0;
 
-    let half_w = src.width() as f32 / 2.0;
-    let half_h = src.height() as f32 / 2.0;
-    let spread = (padding as f32) * 0.9;
-    let shadow_offset = (padding as f32) * 0.18;
-
-    // Background: deep navy gradient with a soft blue glow in the top-left.
     for y in 0..h {
-        let ty = y as f32 / h as f32;
         for x in 0..w {
-            let tx = x as f32 / w as f32;
-            let mut color = [
-                18.0 + 10.0 * ty + 6.0 * tx,
-                20.0 + 11.0 * ty,
-                26.0 + 18.0 * ty,
-            ];
-            let glow = (1.0 - ((tx - 0.15).powi(2) + (ty - 0.1).powi(2)).sqrt() * 1.6).max(0.0);
-            color = over(color, [104.0, 167.0, 255.0], glow * 0.18);
-
-            let px = x as f32 - (w as f32 / 2.0) + padding as f32 * 0.0;
-            let py = y as f32 - (h as f32 / 2.0) + shadow_offset;
-            let sd = rounded_box_sdf(px, py, half_w + 6.0, half_h + 6.0, radius as f32);
-            if sd > 0.0 {
-                let strength = (1.0 - (sd / spread).min(1.0)).powi(2) * 0.42;
-                color = over(color, [0.0, 0.0, 0.0], strength);
-            }
-            out.put_pixel(
-                x,
-                y,
-                Rgba([color[0] as u8, color[1] as u8, color[2] as u8, 255]),
-            );
-        }
-    }
-
-    // Screenshot with rounded corners and a hairline border.
-    let offset = padding as f32;
-    for y in 0..src.height() {
-        for x in 0..src.width() {
             let px = x as f32 - half_w + 0.5;
             let py = y as f32 - half_h + 0.5;
             let sd = rounded_box_sdf(px, py, half_w, half_h, radius as f32);
-            let alpha = (0.5 - sd).clamp(0.0, 1.0);
-            if alpha <= 0.0 {
+            // 1 px anti-aliased edge instead of a hard staircase.
+            let coverage = (0.5 - sd).clamp(0.0, 1.0);
+            if coverage <= 0.0 {
                 continue;
             }
             let src_px = src.get_pixel(x, y);
-            let dst = out.get_pixel_mut((x as f32 + offset) as u32, (y as f32 + offset) as u32);
-            let base = [dst[0] as f32, dst[1] as f32, dst[2] as f32];
-            let src_rgb = [src_px[0] as f32, src_px[1] as f32, src_px[2] as f32];
-            let mut blended = over(base, src_rgb, alpha);
-
-            // Hairline border inside the rounded edge.
-            let border =
-                ((sd + 1.2).max(0.0) / 1.2).min(1.0) * (1.0 - (sd + 0.6).max(0.0) / 0.6).max(0.0);
-            if border > 0.0 {
-                blended = over(blended, [255.0, 255.0, 255.0], border * 0.22);
-            }
-
-            dst.0 = [blended[0] as u8, blended[1] as u8, blended[2] as u8, 255];
+            let alpha = src_px[3] as f32 / 255.0 * coverage;
+            out.put_pixel(
+                x,
+                y,
+                Rgba([
+                    src_px[0],
+                    src_px[1],
+                    src_px[2],
+                    (alpha * 255.0).round() as u8,
+                ]),
+            );
         }
     }
 
@@ -249,14 +205,17 @@ mod tests {
     }
 
     #[test]
-    fn beautify_expands_canvas_and_keeps_center_pixel() {
+    fn beautify_rounds_corners_and_keeps_transparency() {
         let img = RgbaImage::from_pixel(40, 30, Rgba([200, 100, 50, 255]));
-        let out = beautify(&img, 16, 10);
-        assert_eq!(out.width(), 40 + 32);
-        assert_eq!(out.height(), 30 + 32);
-        assert_eq!(out.get_pixel(36, 31).0[3], 255);
-        // corner stays background (opaque) rather than transparent garbage
-        assert_eq!(out.get_pixel(0, 0).0[3], 255);
+        let out = beautify(&img, 10);
+        // Same size: only the corners are affected.
+        assert_eq!(out.dimensions(), (40, 30));
+        assert_eq!(out.get_pixel(20, 15).0[3], 255);
+        // The four corners become transparent instead of a frame colour.
+        assert_eq!(out.get_pixel(0, 0).0[3], 0);
+        assert_eq!(out.get_pixel(39, 0).0[3], 0);
+        assert_eq!(out.get_pixel(0, 29).0[3], 0);
+        assert_eq!(out.get_pixel(39, 29).0[3], 0);
     }
 
     #[test]

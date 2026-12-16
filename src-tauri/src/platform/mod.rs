@@ -36,6 +36,15 @@ pub struct PlatformOcr {
     pub regions: Vec<OcrRegion>,
 }
 
+/// One OCR language that is actually available on this machine.
+#[derive(Debug, Clone, Serialize)]
+pub struct OcrLanguage {
+    /// Value stored in settings (`ocr_language`).
+    pub code: String,
+    /// Human readable name shown in the panel.
+    pub label: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PermissionStatus {
     pub granted: bool,
@@ -102,6 +111,10 @@ pub fn capture_backend_label() -> String {
 
 pub fn ocr_engine_name() -> String {
     imp::ocr_engine_name()
+}
+
+pub fn ocr_languages() -> Vec<OcrLanguage> {
+    imp::ocr_languages()
 }
 
 pub fn ocr_recognize(

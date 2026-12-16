@@ -31,3 +31,6 @@ qa/screenshots/
 # Local environment
 .env
 .env.local
+
+# Internal promo artwork (never published)
+qa/promo/

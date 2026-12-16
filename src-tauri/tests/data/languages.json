@@ -1,0 +1,67 @@
+[
+  {
+    "code": "en",
+    "name": "English",
+    "text": "Artificial intelligence is changing the way we work. New models can understand text, images, and speech."
+  },
+  {
+    "code": "ru",
+    "name": "Русский",
+    "text": "Сегодня утром шёл дождь, но к обеду небо прояснилось. Температура воздуха — плюс пятнадцать градусов."
+  },
+  {
+    "code": "uk",
+    "name": "Українська",
+    "text": "Сьогодні вранці йшов дощ, але ближче до обіду небо прояснилося. Температура повітря — плюс п'ятнадцять градусів."
+  },
+  {
+    "code": "de",
+    "name": "Deutsch",
+    "text": "Künstliche Intelligenz verändert die Art und Weise, wie wir arbeiten. Neue Modelle können Text und Bilder verstehen."
+  },
+  {
+    "code": "fr",
+    "name": "Français",
+    "text": "Paris est la capitale de la France. Chaque année, des millions de touristes visitent la Tour Eiffel et le Louvre."
+  },
+  {
+    "code": "es",
+    "name": "Español",
+    "text": "La paella es un plato tradicional de Valencia. Se prepara con arroz, azafrán, pollo y mariscos."
+  },
+  {
+    "code": "it",
+    "name": "Italiano",
+    "text": "La pasta è un piatto tradizionale italiano. Si prepara con farina, uova e acqua e si serve calda."
+  },
+  {
+    "code": "pt",
+    "name": "Português",
+    "text": "O Brasil é o maior país da América do Sul. A língua oficial é o português e a população é muito diversa."
+  },
+  {
+    "code": "pl",
+    "name": "Polski",
+    "text": "Warszawa jest stolicą Polski. Miasto leży nad Wisłą i liczy ponad milion siedemset tysięcy mieszkańców."
+  },
+  {
+    "code": "tr",
+    "name": "Türkçe",
+    "text": "İstanbul Türkiye'nin en büyük şehridir. Boğaz'ın iki yakasında kurulmuş ve çok zengin bir tarihe sahiptir."
+  },
+  {
+    "code": "zh-CN",
+    "name": "中文",
+    "text": "人工智能正在改变我们的工作方式。新的模型可以理解文本、图像和语音。"
+  },
+  {
+    "code": "ja",
+    "name": "日本語",
+    "text": "人工知能は私たちの働き方を変えています。新しいモデルはテキストや画像を理解できます。"
+  },
+  {
+    "code": "ko",
+    "name": "한국어",
+    "text": "인공지능은 우리가 일하는 방식을 바꾸고 있습니다. 새로운 모델은 텍스트와 이미지를 이해할 수 있습니다."
+  }
+]

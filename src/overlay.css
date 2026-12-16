@@ -7,7 +7,15 @@
   --border: rgba(20, 24, 35, 0.12);
   --text: #171a21;
   --text-dim: rgba(23, 26, 33, 0.62);
-  --font-pixel: "Pixelify Sans", "Silkscreen", "Segoe UI", system-ui, sans-serif;
+  --font-cjk: "Noto Sans SC", "Noto Sans JP", "Noto Sans KR";
+  --font-pixel: "Pixelify Sans", var(--font-cjk), "Silkscreen", "Segoe UI", system-ui, sans-serif;
+  --font-zh: "Pixelify Sans", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+  --font-ja: "Pixelify Sans", "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", "Segoe UI", system-ui, sans-serif;
+  --font-ko: "Pixelify Sans", "Noto Sans KR", "Noto Sans SC", "Noto Sans JP", "Segoe UI", system-ui, sans-serif;
+  /* Andy Bold is the Terraria typeface. It has no Cyrillic or CJK glyphs, so
+     the pixel and Noto families stay in the stack as per-glyph fallbacks. */
+  --font-andy: "Andy Bold", var(--font-pixel);
+  --font-system: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Mono", "SF Mono", ui-monospace, monospace;
 }
 
@@ -33,6 +41,12 @@ body.tool-select.nesw { cursor: nesw-resize; }
 body.tool-select.ns { cursor: ns-resize; }
 body.tool-select.ew { cursor: ew-resize; }
 body.tool-select.inside { cursor: move; }
+
+/* Bundled Noto CJK faces: pick the family whose glyph shapes match the
+   language instead of letting the system fallback decide. */
+:lang(zh) { font-family: var(--font-zh); }
+:lang(ja) { font-family: var(--font-ja); }
+:lang(ko) { font-family: var(--font-ko); }
 
 button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; letter-spacing: inherit; }
 .hidden { display: none !important; }
@@ -274,6 +288,14 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .text-box.alt { border-color: rgba(59, 125, 237, 0.28); background: rgba(59, 125, 237, 0.07); }
 
+/* Translation font setting: only Latin/Cyrillic text changes. Chinese,
+   Japanese and Korean keep their bundled Noto faces in every mode. */
+#translation-text.font-andy { font-family: var(--font-andy); letter-spacing: 0.1px; }
+#translation-text.font-system { font-family: var(--font-system); letter-spacing: 0; }
+#translation-text:lang(zh) { font-family: var(--font-zh); letter-spacing: 0.2px; }
+#translation-text:lang(ja) { font-family: var(--font-ja); letter-spacing: 0.2px; }
+#translation-text:lang(ko) { font-family: var(--font-ko); letter-spacing: 0.2px; }
+
 .side-actions { display: flex; gap: 5px; flex-wrap: nowrap; }
 .side-actions .btn-mini { white-space: nowrap; padding: 5px 8px; }
 .lang-picker { position: relative; margin-left: auto; }
@@ -330,6 +352,18 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 }
 .btn-mini:hover { background: #f7faff; border-color: rgba(59, 125, 237, 0.35); }
 .translation { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+
+/* Unsupported-language notice inside the panel: looks like an error, but the
+   panel keeps the untouched lines below it. */
+.translation-warn {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b42318;
+  background: rgba(217, 56, 56, 0.08);
+  border: 1px solid rgba(217, 56, 56, 0.35);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
 
 /* -------------------------------- toasts ------------------------------ */
 .toast-host {

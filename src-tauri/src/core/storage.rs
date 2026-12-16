@@ -44,11 +44,12 @@ pub fn save_capture(
     app: &AppHandle,
     settings: &Settings,
     image: &RgbaImage,
+    png_only: bool,
 ) -> Result<PathBuf, String> {
     let dir = save_dir(app, settings);
     fs::create_dir_all(&dir)
         .map_err(|e| format!("Could not create folder {}: {e}", dir.display()))?;
-    let (ext, format) = if settings.image_format == "jpeg" {
+    let (ext, format) = if settings.image_format == "jpeg" && !png_only {
         ("jpg", image::ImageFormat::Jpeg)
     } else {
         ("png", image::ImageFormat::Png)

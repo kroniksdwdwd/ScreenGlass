@@ -11,7 +11,7 @@ use objc::rc::autoreleasepool;
 use objc::runtime::{Class, Object};
 use objc::{msg_send, sel, sel_impl};
 
-use super::{PermissionStatus, PlatformOcr, SessionDetails};
+use super::{OcrLanguage, PermissionStatus, PlatformOcr, SessionDetails};
 use crate::core::ocr::OcrError;
 
 #[link(name = "CoreGraphics", kind = "framework")]
@@ -158,6 +158,36 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
 
 // --------------------------------------------------------------------- OCR
 
+/// Languages exposed by Vision on current macOS versions. The engine detects
+/// the language itself; this list is only used for the settings picker and as
+/// a fallback on macOS releases without `automaticallyDetectsLanguage`.
+const VISION_LANGUAGES: &[(&str, &str)] = &[
+    ("en-US", "English"),
+    ("ru-RU", "Русский"),
+    ("uk-UA", "Українська"),
+    ("de-DE", "Deutsch"),
+    ("fr-FR", "Français"),
+    ("es-ES", "Español"),
+    ("it-IT", "Italiano"),
+    ("pt-BR", "Português"),
+    ("pl-PL", "Polski"),
+    ("tr-TR", "Türkçe"),
+    ("zh-Hans", "中文（简体）"),
+    ("zh-Hant", "中文（繁體）"),
+    ("ja-JP", "日本語"),
+    ("ko-KR", "한국어"),
+];
+
+pub fn ocr_languages() -> Vec<OcrLanguage> {
+    VISION_LANGUAGES
+        .iter()
+        .map(|(code, label)| OcrLanguage {
+            code: code.to_string(),
+            label: label.to_string(),
+        })
+        .collect()
+}
+
 pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr, OcrError> {
     let img = crate::core::drawing::resize_max(img, 4096, 4096);
     let mut png: Vec<u8> = Vec::new();
@@ -204,15 +234,37 @@ pub fn ocr_recognize(img: &RgbaImage, lang: Option<&str>) -> Result<PlatformOcr,
         let _: () = msg_send![request, setRecognitionLevel: 0i64];
         let _: () = msg_send![request, setUsesLanguageCorrection: true];
 
+        let ns_string = |value: &str| -> Result<*mut Object, OcrError> {
+            let c = std::ffi::CString::new(value)
+                .map_err(|_| OcrError::Failed("Invalid language code".into()))?;
+            let class = Class::get("NSString")
+                .ok_or_else(|| OcrError::Unavailable("NSString is unavailable".into()))?;
+            Ok(msg_send![class, stringWithUTF8String: c.as_ptr()])
+        };
+
         if let Some(code) = language.as_ref() {
-            let ns_lang: *mut Object = {
-                let c = std::ffi::CString::new(code.as_str())
-                    .map_err(|_| OcrError::Failed("Invalid language code".into()))?;
-                msg_send![Class::get("NSString").ok_or_else(|| OcrError::Unavailable("NSString is unavailable".into()))?,
-                    stringWithUTF8String: c.as_ptr()]
-            };
+            let ns_lang = ns_string(code)?;
             let languages: *mut Object = msg_send![array_class, arrayWithObject: ns_lang];
             let _: () = msg_send![request, setRecognitionLanguages: languages];
+        } else {
+            // Auto: let Vision detect the language. On older systems pass the
+            // broad language set so German, Chinese, Japanese etc. are still
+            // recognised instead of falling back to English only.
+            let auto_supported: bool =
+                msg_send![request, respondsToSelector: sel!(setAutomaticallyDetectsLanguage:)];
+            if auto_supported {
+                let _: () = msg_send![request, setAutomaticallyDetectsLanguage: true];
+            } else {
+                let mutable_class = Class::get("NSMutableArray").ok_or_else(|| {
+                    OcrError::Unavailable("NSMutableArray is unavailable".into())
+                })?;
+                let languages: *mut Object = msg_send![mutable_class, array];
+                for (code, _) in VISION_LANGUAGES {
+                    let ns_lang = ns_string(code)?;
+                    let _: () = msg_send![languages, addObject: ns_lang];
+                }
+                let _: () = msg_send![request, setRecognitionLanguages: languages];
+            }
         }
 
         let options: *mut Object = msg_send![dictionary_class, dictionary];

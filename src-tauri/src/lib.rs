@@ -1,5 +1,8 @@
 //! ScreenGlass вЂ” lightweight cross-platform screenshot, OCR and translation
 //! utility. One Rust core, one frontend, three platform backends.
+//!
+//! The overlay also ships a bundled Tesseract build, so OCR still works when no
+//! system engine or language pack is installed (for example in an AppImage).
 
 mod autostart;
 mod commands;
@@ -66,6 +69,7 @@ pub fn run() {
             handle_cli_args(app, &args);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::new())
         .setup(|app| {
@@ -147,6 +151,8 @@ pub fn run() {
             commands::run_ocr,
             commands::translate_text,
             commands::translate_lines,
+            commands::ocr_languages,
+            commands::detect_text_language,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ScreenGlass");

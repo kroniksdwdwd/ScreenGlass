@@ -1,6 +1,6 @@
 /* ScreenGlass tray panel + settings. */
 (function () {
-  const { invoke, listen, isTauri } = window.SG;
+  const { invoke, listen, isTauri, pickFolder } = window.SG;
 
   // Each language is written in its own language (autonym), never translated.
   const LANGUAGES = [
@@ -30,6 +30,9 @@
 
   const $ = (id) => document.getElementById(id);
   const state = { settings: null, app: null, env: null, candidate: null, recording: false };
+  // Filled from the backend: language packs that are actually installed on this
+  // machine. Empty in a plain browser (design preview).
+  let ocrLanguages = [];
 
   // ------------------------------------------------------------------ views
   function setView(name) {
@@ -97,6 +100,9 @@
       state.settings = settings;
       state.app = app;
       applySettings(settings, app);
+      // Installed OCR packs arrive separately; the settings form is already
+      // usable with the fallback list until they land.
+      loadOcrLanguages(settings.ocr_language);
     } catch (err) {
       showError("Could not load settings: " + err);
     }
@@ -113,8 +119,18 @@
     setSwitch($("switch-autostart"), settings.autostart);
     setSwitch($("switch-beautify"), settings.beautify);
     setSwitch($("switch-copy"), settings.copy_after_save);
+    setSwitch($("switch-ocr-web"), settings.ocr_web_fallback);
+    if ($("input-ocr-key")) $("input-ocr-key").value = settings.ocr_api_key || "";
     $("select-format").value = settings.image_format;
-    $("select-ocr").value = settings.ocr_language;
+    const formatSelect = $("select-format");
+    if (formatSelect) {
+      formatSelect.disabled = Boolean(settings.beautify);
+      formatSelect.title = settings.beautify
+        ? "Beautify always saves PNG so the rounded corners stay transparent"
+        : "";
+    }
+    if ($("select-font")) $("select-font").value = settings.translate_font || "pixel";
+    setOcrSelectValue(settings.ocr_language);
     buildTargetSelect(settings.translate_target);
     if (app) {
       $("footer-version").textContent = `${app.name} ${app.version}`;
@@ -123,6 +139,81 @@
       setStatus("Running");
     }
     loadSaveDir();
+  }
+
+  // ---------------------------------------------------------------- OCR langs
+  // Windows and macOS report the language packs that are installed; Tesseract on
+  // Linux reports its traineddata files. Only those can actually recognise text.
+  function ocrLanguageMatch(code) {
+    const wanted = String(code || "").trim();
+    if (!wanted) return null;
+    const lower = wanted.toLowerCase();
+    const exact = ocrLanguages.find((lang) => String(lang.code).toLowerCase() === lower);
+    if (exact) return exact.code;
+    const base = lower.split(/[-_]/)[0];
+    const byBase = ocrLanguages.find(
+      (lang) => String(lang.code).toLowerCase().split(/[-_]/)[0] === base
+    );
+    return byBase ? byBase.code : null;
+  }
+
+  function setOcrSelectValue(code) {
+    const select = $("select-ocr");
+    if (!select) return;
+    if (!code || code === "auto") {
+      select.value = "auto";
+      return;
+    }
+    const resolved = ocrLanguageMatch(code);
+    if (resolved) {
+      select.value = resolved;
+      return;
+    }
+    // A language saved earlier is not installed any more: keep it visible
+    // instead of silently switching the user to Auto.
+    const existing = Array.from(select.options).find((option) => option.value === code);
+    if (!existing) {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = code;
+      select.appendChild(option);
+    }
+    select.value = code;
+  }
+
+  async function loadOcrLanguages(selected) {
+    let list = [];
+    try {
+      list = (await invoke("ocr_languages")) || [];
+    } catch (_) {
+      list = [];
+    }
+    const note = $("ocr-note");
+    if (!Array.isArray(list) || list.length === 0) {
+      if (note) {
+        note.textContent = isTauri
+          ? "No OCR language pack was found. Windows: Settings → Time & language. Linux: install tesseract-ocr-<language>. The online fallback below handles the rest."
+          : "Installed OCR language packs are listed in the desktop app.";
+      }
+      return;
+    }
+    ocrLanguages = list;
+    const select = $("select-ocr");
+    select.innerHTML = "";
+    const entries = [
+      ["auto", list.length > 1 ? "Auto (all installed)" : "Auto (system)"],
+      ...list.map((item) => [item.code, item.label]),
+    ];
+    entries.forEach(([code, label]) => {
+      const option = document.createElement("option");
+      option.value = code;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+    setOcrSelectValue(selected);
+    if (note) {
+      note.textContent = `${list.length} OCR language pack${list.length === 1 ? "" : "s"} installed. Auto recognises all of them, including mixed-language screenshots.`;
+    }
   }
 
   const KEY_NAMES = {
@@ -213,6 +304,23 @@
     }
   }
 
+  // Native folder picker: the chosen directory is stored in settings and used
+  // for every later screenshot. "Default" clears it back to Pictures/ScreenGlass.
+  async function chooseSaveFolder() {
+    if (!isTauri || typeof pickFolder !== "function") {
+      toast("Folder selection is only available in the desktop app", "info");
+      return;
+    }
+    try {
+      const dir = await pickFolder("Choose where ScreenGlass saves screenshots");
+      if (!dir) return;
+      const ok = await patchSettings({ save_dir: dir });
+      if (ok) toast("Screenshots folder updated", "ok");
+    } catch (err) {
+      toast(String(err), "err");
+    }
+  }
+
   async function patchSettings(patch) {
     const next = { ...state.settings, ...patch };
     try {
@@ -277,6 +385,13 @@
 
   bindSwitch($("switch-beautify"), (next) => patchSettings({ beautify: next }));
   bindSwitch($("switch-copy"), (next) => patchSettings({ copy_after_save: next }));
+  bindSwitch($("switch-ocr-web"), (next) => patchSettings({ ocr_web_fallback: next }));
+
+  if ($("input-ocr-key")) {
+    $("input-ocr-key").addEventListener("change", (e) => {
+      patchSettings({ ocr_api_key: e.target.value.trim() });
+    });
+  }
 
   $("select-format").addEventListener("change", (e) => {
     patchSettings({ image_format: e.target.value });
@@ -284,6 +399,20 @@
   $("select-ocr").addEventListener("change", (e) => {
     patchSettings({ ocr_language: e.target.value });
   });
+  if ($("select-font")) {
+    $("select-font").addEventListener("change", (e) => {
+      patchSettings({ translate_font: e.target.value });
+    });
+  }
+  if ($("btn-folder")) {
+    $("btn-folder").addEventListener("click", chooseSaveFolder);
+  }
+  if ($("btn-folder-default")) {
+    $("btn-folder-default").addEventListener("click", async () => {
+      const ok = await patchSettings({ save_dir: null });
+      if (ok) toast("Screenshots go to the default folder", "ok");
+    });
+  }
 
   function buildTargetSelect(selected) {
     const select = $("select-target");
@@ -507,6 +636,8 @@
     LANGUAGES.forEach(([code, label]) => {
       const item = document.createElement("button");
       item.className = "lang-item" + (code.toLowerCase() === String(active).toLowerCase() ? " active" : "");
+      if (code === "zh-CN") item.lang = "zh-CN";
+      else if (code === "ja" || code === "ko") item.lang = code;
       item.innerHTML = `
         <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none">
           <path d="m5 12.5 4.5 4.5L19 7" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>

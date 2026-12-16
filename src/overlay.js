@@ -53,6 +53,7 @@
     autoTranslate: false,
     translating: false,
     ocrBusy: false,
+    pendingTranslate: false,
     retranslateTimer: 0,
   };
 
@@ -693,14 +694,80 @@
     return lines;
   }
 
-  function coverFont(size) {
-    return `600 ${size}px "Pixelify Sans", "Segoe UI", system-ui, sans-serif`;
+  function cjkLang(code) {
+    const base = String(code || "").toLowerCase();
+    if (base.startsWith("zh")) return "zh-CN";
+    if (base.startsWith("ja")) return "ja";
+    if (base.startsWith("ko")) return "ko";
+    return "";
+  }
+
+  function applyTextLang(element, code) {
+    if (!element) return;
+    const lang = cjkLang(code);
+    if (lang) element.setAttribute("lang", lang);
+    else element.removeAttribute("lang");
+  }
+
+  // Translation font setting: `pixel` (default), `system` or `andy`. It only
+  // applies to the translation output, never to the app chrome, and never to
+  // Chinese, Japanese or Korean (see the :lang() rules in overlay.css).
+  function translateFont() {
+    const value = S.settings ? String(S.settings.translate_font || "pixel") : "pixel";
+    return value === "andy" || value === "system" ? value : "pixel";
+  }
+
+  function applyTranslateFont(element) {
+    if (!element) return;
+    const font = translateFont();
+    element.classList.toggle("font-andy", font === "andy");
+    element.classList.toggle("font-system", font === "system");
+  }
+
+  function coverFamily(code) {
+    const lang = cjkLang(code);
+    if (lang === "ja") return "Noto Sans JP";
+    if (lang === "ko") return "Noto Sans KR";
+    if (lang === "zh-CN") return "Noto Sans SC";
+    const font = translateFont();
+    if (font === "andy") return "Andy Bold";
+    if (font === "system") return "Segoe UI";
+    return "Pixelify Sans";
+  }
+
+  function coverFont(size, code) {
+    const family = coverFamily(code);
+    // Andy ships a single face; asking for 600 would fake a bold and smear it.
+    const weight = family === "Andy Bold" ? 400 : 600;
+    if (family === "Pixelify Sans") {
+      return `${weight} ${size}px "Pixelify Sans", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Segoe UI", system-ui, sans-serif`;
+    }
+    if (family === "Andy Bold") {
+      return `${weight} ${size}px "Andy Bold", "Pixelify Sans", "Noto Sans SC", "Noto Sans JP", "Noto Sans KR", "Segoe UI", system-ui, sans-serif`;
+    }
+    if (family === "Segoe UI") {
+      return `${weight} ${size}px "Segoe UI", system-ui, "Pixelify Sans", "Noto Sans SC", sans-serif`;
+    }
+    return `${weight} ${size}px "${family}", "Pixelify Sans", "Segoe UI", system-ui, sans-serif`;
+  }
+
+  // Canvas does not wait for a web font like DOM text does: load the slices for
+  // these exact characters before measuring or painting them.
+  async function loadCoverFont(code, text) {
+    const family = coverFamily(code);
+    if (!document.fonts || !document.fonts.load) return;
+    if (!cjkLang(code) && family !== "Andy Bold") return;
+    try {
+      await document.fonts.load(`${family === "Andy Bold" ? 400 : 600} 20px "${family}"`, text);
+    } catch (_) {
+      /* the system fallback still renders the text */
+    }
   }
 
   // Shrink and wrap a translation until it fits a box taken from the original
   // text line. Google-Translate style: the translation replaces the words in
   // place instead of covering the whole selection.
-  function fitCoverText(ctx, text, maxWidth, maxHeight) {
+  function fitCoverText(ctx, text, maxWidth, maxHeight, code) {
     const value = String(text == null ? "" : text)
       .replace(/\s+/g, " ")
       .trim();
@@ -709,7 +776,7 @@
     let size = Math.max(8, maxHeight * 0.74);
     let lines = [value];
     for (;;) {
-      ctx.font = coverFont(size);
+      ctx.font = coverFont(size, code);
       lines = wrapCoverText(ctx, value, maxWidth);
       const widest = lines.reduce((m, line) => Math.max(m, ctx.measureText(line).width), 0);
       const needed = lines.length * size * 1.16;
@@ -719,7 +786,7 @@
     return { lines, size };
   }
 
-  function paintCoverPlate(ctx, sel, box) {
+  function paintCoverPlate(ctx, sel, box, code) {
     const x = Math.round(box.x);
     const y = Math.round(box.y);
     const w = Math.max(12, Math.round(box.w));
@@ -745,13 +812,13 @@
     ctx.lineWidth = Math.max(1, S.dpr);
     ctx.stroke();
 
-    const fit = fitCoverText(ctx, box.text, w - padX * 2, h * 0.92);
+    const fit = fitCoverText(ctx, box.text, w - padX * 2, h * 0.92, code);
     if (!fit.lines.length) return;
 
     ctx.save();
     roundRectPath(ctx, x, y, w, h, radius);
     ctx.clip();
-    ctx.font = coverFont(fit.size);
+    ctx.font = coverFont(fit.size, code);
     ctx.fillStyle = "#141821";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -765,11 +832,17 @@
     ctx.restore();
   }
 
-  function buildCover(text, boxes) {
-    const sel = S.selection;
+  async function buildCover(text, boxes, code) {
+    const sel = S.selection ? { ...S.selection } : null;
     const value = text == null ? "" : String(text).trim();
     if (!sel || sel.w < 8 || sel.h < 8 || !value) {
       invalidateCover();
+      return;
+    }
+
+    await loadCoverFont(code, value);
+    if (!sameRect(sel, S.selection)) {
+      // The selection moved while the CJK slices were loading.
       return;
     }
 
@@ -785,7 +858,7 @@
       : [];
 
     if (list.length) {
-      for (const box of list) paintCoverPlate(ctx, sel, box);
+      for (const box of list) paintCoverPlate(ctx, sel, box, code);
     } else {
       // Fallback for engines that cannot report line boxes (Apple Vision):
       // one blurred plate over the whole selection.
@@ -809,9 +882,9 @@
       );
 
       const pad = Math.max(8, Math.round(10 * S.dpr));
-      const fit = fitCoverText(ctx, value, canvas.width - pad * 2, canvas.height - pad * 2);
+      const fit = fitCoverText(ctx, value, canvas.width - pad * 2, canvas.height - pad * 2, code);
       if (fit.lines.length) {
-        ctx.font = coverFont(fit.size);
+        ctx.font = coverFont(fit.size, code);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#141821";
@@ -899,16 +972,236 @@
     }, 450);
   }
 
+  // Tesseract writes a space between every Chinese/Japanese character. Remove
+  // those artificial gaps without touching spaces between Latin words.
+  function tidyCjkText(text) {
+    const cjk = "\\u3400-\\u4DBF\\u4E00-\\u9FFF\\u3040-\\u30FF\\u31F0-\\u31FF\\uAC00-\\uD7AF";
+    const cjkRe = new RegExp(`([${cjk}])\\s+(?=[${cjk}])`, "g");
+    const cjkPunctRe = new RegExp(`([${cjk}])\\s+([，。、！？；：）】」』》])`, "g");
+    const openPunctRe = new RegExp(`([（【「『《])\\s+([${cjk}])`, "g");
+    const afterPunctRe = new RegExp(`([，。、！？；：])\\s+(?=[${cjk}])`, "g");
+    return String(text || "")
+      .replace(cjkRe, "$1")
+      .replace(cjkPunctRe, "$1$2")
+      .replace(openPunctRe, "$1$2")
+      .replace(afterPunctRe, "$1");
+  }
+
+  // Language codes used by the bundled Tesseract build. Only languages that
+  // have vendored traineddata may be requested (all menu languages do).
+  function tesseractCode(code) {
+    const base = String(code || "").trim().toLowerCase();
+    if (base.startsWith("zh")) return "chi_sim";
+    if (base.startsWith("ja")) return "jpn";
+    if (base.startsWith("ko")) return "kor";
+    const map = {
+      en: "eng",
+      ru: "rus",
+      uk: "ukr",
+      de: "deu",
+      fr: "fra",
+      es: "spa",
+      it: "ita",
+      pt: "por",
+      pl: "pol",
+      tr: "tur",
+    };
+    return map[base.split(/[-_]/)[0]] || "";
+  }
+
+  function tesseractLanguages() {
+    const selected = tesseractCode(S.settings ? S.settings.ocr_language : "auto");
+    if (selected && selected !== "eng") return `${selected}+eng`;
+    // Auto: cover the scripts that OS packs most often miss. The other menu
+    // languages are vendored too and are loaded when explicitly selected.
+    return "eng+rus+chi_sim+jpn+kor";
+  }
+
+  // Second recogniser, bundled with the app: Tesseract.js. It needs no API
+  // key, no network and no installed OS language pack. The traineddata for all
+  // menu languages is vendored under assets/tesseract/lang, so it works
+  // offline (including in Russia and in an AppImage).
+  async function tesseractOcr(dataUrl) {
+    if (!window.Tesseract) throw new Error("The bundled OCR engine is unavailable");
+    const base = new URL("assets/tesseract/", window.location.href).href;
+    const started = performance.now();
+    let worker = null;
+    try {
+      worker = await Tesseract.createWorker(tesseractLanguages(), 1, {
+        workerPath: base + "worker.min.js",
+        corePath: base,
+        langPath: base + "lang",
+        workerBlobURL: true,
+        cacheMethod: "none",
+        logger: () => {},
+      });
+      const { data } = await worker.recognize(dataUrl);
+      const regions = (data.lines || [])
+        .map((line) => {
+          const box = line.bbox || {};
+          return {
+            text: tidyCjkText(String(line.text || "").trim()),
+            x: Number(box.x0) || 0,
+            y: Number(box.y0) || 0,
+            width: Math.max(0, (Number(box.x1) || 0) - (Number(box.x0) || 0)),
+            height: Math.max(0, (Number(box.y1) || 0) - (Number(box.y0) || 0)),
+            confidence: Number(line.confidence) || 0,
+          };
+        })
+        .filter(
+          (line) =>
+            line.text && line.width > 1 && line.height > 1 && line.confidence >= 20
+        );
+      const text = (regions.length ? regions.map((line) => line.text).join("\n") : tidyCjkText(String(data.text || "").trim())).trim();
+      let language = "auto";
+      if (text) {
+        try {
+          language = await invoke("detect_text_language", { text });
+        } catch (_) {
+          /* the OCR text is still useful without the label */
+        }
+      }
+      return {
+        text,
+        lines: regions.length || (text ? text.split("\n").length : 0),
+        engine: "Tesseract (offline)",
+        language,
+        regions,
+        duration_ms: Math.round(performance.now() - started),
+      };
+    } finally {
+      if (worker) {
+        try {
+          await worker.terminate();
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    }
+  }
+
+  function regionIoU(a, b) {
+    const ix = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
+    const iy = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+    const inter = ix * iy;
+    if (!inter) return 0;
+    const union = a.width * a.height + b.width * b.height - inter;
+    return union > 0 ? inter / union : 0;
+  }
+
+  // Characters only a CJK-capable engine can produce. Windows OCR without the
+  // Chinese/Japanese/Korean language pack still answers with Latin or Cyrillic
+  // noise ("01 El LI Ch", "01 ц") for those lines, so a Tesseract line with
+  // real CJK text has to win that text band.
+  function cjkScore(text) {
+    let score = 0;
+    for (const ch of String(text || "")) {
+      const code = ch.codePointAt(0) || 0;
+      if (
+        (code >= 0x3040 && code <= 0x30ff) ||
+        (code >= 0x3400 && code <= 0x4dbf) ||
+        (code >= 0x4e00 && code <= 0x9fff) ||
+        (code >= 0xac00 && code <= 0xd7af) ||
+        (code >= 0x1100 && code <= 0x11ff)
+      ) {
+        score += 1;
+      }
+    }
+    return score;
+  }
+
+  // Keep the system engine's lines (it reads installed Latin/Cyrillic packs very
+  // well) and add only the text bands it skipped from Tesseract. Without this a
+  // single missing Chinese line would replace good Russian/English output with
+  // the lower-quality multi-language Tesseract pass.
+  function mergeOcrResults(primary, fallback) {
+    const base = ((primary && primary.regions) || [])
+      .filter((region) => region.text && region.text.trim())
+      .map((region) => ({ ...region }));
+    let replaced = false;
+    const extra = ((fallback && fallback.regions) || []).filter((region) => {
+      if (!region.text || !region.text.trim()) return false;
+      const known = base.find((candidate) => regionIoU(candidate, region) > 0.25);
+      if (!known) return true;
+      // Same text band: keep the line whose script matches the picture.
+      if (cjkScore(region.text) > cjkScore(known.text)) {
+        known.text = region.text;
+        known.confidence = region.confidence || known.confidence;
+        replaced = true;
+      }
+      return false;
+    });
+    if (!extra.length && !replaced) return primary;
+    const regions = base
+      .concat(extra)
+      .sort((a, b) => a.y - b.y || a.x - b.x);
+    return {
+      ...primary,
+      text: regions.map((region) => region.text.trim()).join("\n"),
+      regions,
+      lines: regions.length,
+      engine: `${primary.engine} + Tesseract (offline)`,
+      partial: false,
+    };
+  }
+
+  // Expose the bundled OCR for QA scripts and for a future "recognise file"
+  // action. It is inert unless called explicitly.
+  if (window.SG) {
+    window.SG.tesseractOcr = tesseractOcr;
+    window.SG.mergeOcrResults = mergeOcrResults;
+  }
+
   async function doOcr(autoTranslate) {
     if (exporting()) return;
     if (autoTranslate) S.autoTranslate = true;
     if (!S.selection) return;
-    if (S.ocrBusy) return;
+    if (S.ocrBusy) {
+      // A Translate click arrived while OCR is still running. Remember it and
+      // start the translation as soon as the text is ready instead of silently
+      // doing nothing.
+      S.pendingTranslate = true;
+      return;
+    }
     const rect = { ...S.selection };
     S.ocrBusy = true;
     try {
       const dataUrl = buildExport(false).toDataURL("image/png");
-      const result = await invoke("run_ocr", { dataUrl, language: null });
+      let result = null;
+      let primaryError = null;
+      try {
+        result = await invoke("run_ocr", { dataUrl, language: null });
+      } catch (err) {
+        primaryError = err;
+      }
+      if (!result || !String(result.text || "").trim() || result.partial) {
+        // The OS engine and the optional online service found nothing, or the
+        // local engine skipped whole lines. Retry with the bundled Tesseract
+        // build: no key, no network, CJK included.
+        toast("Trying the offline OCR engine…", "info");
+        try {
+          const fallback = await tesseractOcr(dataUrl);
+          const primaryText = String((result && result.text) || "").trim();
+          if (!primaryText) {
+            result = fallback;
+          } else if (fallback.text) {
+            result = mergeOcrResults(result, fallback);
+            try {
+              result.language = await invoke("detect_text_language", {
+                text: result.text,
+              });
+            } catch (_) {
+              /* the merged text is still useful without the label */
+            }
+          }
+        } catch (fallbackError) {
+          if (!result) {
+            if (primaryError) throw primaryError;
+            throw fallbackError;
+          }
+          // Keep the partial local result instead of losing it.
+        }
+      }
       if (selectionChangedFrom(rect)) {
         // Selection moved while OCR was running; the result is stale.
         S.ocrBusy = false;
@@ -918,7 +1211,9 @@
       S.ocrText = result.text || "";
       S.ocrMeta = result;
       S.ocrRect = rect;
-      showSidePanel(result, autoTranslate);
+      const pending = S.pendingTranslate;
+      S.pendingTranslate = false;
+      showSidePanel(result, autoTranslate || pending);
     } catch (err) {
       toast(String(err), "err");
     } finally {
@@ -955,6 +1250,8 @@
         option.dataset.code = code;
         option.setAttribute("role", "option");
         option.textContent = label;
+        const lang = cjkLang(code);
+        if (lang) option.setAttribute("lang", lang);
         option.addEventListener("click", () => chooseLanguage(code));
         menu.appendChild(option);
       });
@@ -1044,6 +1341,9 @@
       } catch (_) {
         /* keep the cached value */
       }
+      applyTextLang($("translation-text"), target);
+      applyTranslateFont($("translation-text"));
+      if ($("translation-warn")) $("translation-warn").classList.add("hidden");
       const regions =
         S.ocrMeta && Array.isArray(S.ocrMeta.regions) ? S.ocrMeta.regions : [];
       if (regions.length) {
@@ -1056,9 +1356,25 @@
           return;
         }
         $("translation-target").textContent = result.target_language;
+        applyTextLang($("translation-text"), result.target_language);
+        applyTranslateFont($("translation-text"));
         $("translation-text").textContent = result.text;
         $("panel-badge").textContent = "OCR + translation";
         $("panel-meta").textContent = `${result.duration_ms} ms · ${result.source_language} → ${result.target_language}`;
+        if (result.skipped > 0) {
+          const count = result.skipped;
+          const warn = $("translation-warn");
+          if (warn) {
+            warn.textContent = `Language not supported — ${count} line${count === 1 ? "" : "s"} left unchanged.`;
+            warn.classList.remove("hidden");
+          }
+          toast(
+            `Language not supported: ${count} line${count === 1 ? "" : "s"} left unchanged`,
+            "err"
+          );
+        } else if ($("translation-warn")) {
+          $("translation-warn").classList.add("hidden");
+        }
         const boxes = regions.map((region, index) => ({
           x: region.x,
           y: region.y,
@@ -1066,7 +1382,7 @@
           h: region.height,
           text: (result.lines && result.lines[index]) || "",
         }));
-        buildCover(result.text, boxes);
+        await buildCover(result.text, boxes, result.target_language);
       } else {
         const result = await invoke("translate_text", { text: S.ocrText, target });
         if (selectionChangedFrom(rect)) {
@@ -1074,10 +1390,12 @@
           return;
         }
         $("translation-target").textContent = result.target_language;
+        applyTextLang($("translation-text"), result.target_language);
+        applyTranslateFont($("translation-text"));
         $("translation-text").textContent = result.text;
         $("panel-badge").textContent = "OCR + translation";
         $("panel-meta").textContent = `${result.duration_ms} ms · ${result.source_language} → ${result.target_language}`;
-        buildCover(result.text);
+        await buildCover(result.text, undefined, result.target_language);
       }
     } catch (err) {
       $("translation-text").textContent = String(err);
@@ -1092,9 +1410,10 @@
   function showSidePanel(result, autoTranslate) {
     closeLanguageMenu();
     $("side-panel").classList.remove("hidden");
+    applyTextLang($("ocr-text"), result.language);
     $("ocr-text").textContent = result.text || "No text found";
     $("panel-badge").textContent = "OCR";
-    $("panel-meta").textContent = `${result.engine} · ${result.lines} lines · ${result.duration_ms} ms`;
+    $("panel-meta").textContent = `${result.engine} · ${result.lines} lines · ${result.language || "auto"} · ${result.duration_ms} ms`;
     $("translation").classList.add("hidden");
     $("translation-text").textContent = "—";
     invalidateCover();
