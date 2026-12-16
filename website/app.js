@@ -34,6 +34,10 @@
   function toast(message, kind = "") {
     const host = $("toasts");
     if (!host) return;
+    // Never stack identical toasts when a button is clicked several times.
+    if (Array.from(host.children).some((node) => node.textContent === message && !node.classList.contains("out"))) {
+      return;
+    }
     const el = document.createElement("div");
     el.className = `toast ${kind}`.trim();
     el.textContent = message;
@@ -443,7 +447,13 @@
 
   function startGithubSignIn() {
     if (state.staticSite) {
-      toast("GitHub sign-in and messages need the Node server deployment", "err");
+      // GitHub Pages has no OAuth backend: take the visitor to the Contact
+      // card where the note explains where sign-in is available.
+      const contact = $("contact");
+      if (contact) {
+        const offset = $("nav").getBoundingClientRect().height + 24;
+        smoothScrollTo(contact.getBoundingClientRect().top + window.scrollY - offset);
+      }
       return;
     }
     if (!state.config.oauth) {
