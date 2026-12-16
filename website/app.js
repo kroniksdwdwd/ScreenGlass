@@ -3,6 +3,8 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
+  const STATIC_HOST =
+    location.protocol === "file:" || location.hostname.endsWith(".github.io");
   // Relative API paths keep the static site working from any sub-path
   // (e.g. https://mreclick.github.io/ScreenGlass/); the Node server serves
   // the same paths at the origin root.
@@ -359,6 +361,7 @@
   }
 
   async function loadRelease() {
+    if (STATIC_HOST) return;
     try {
       const rel = await api("/api/release");
       if (!rel || !rel.version) return;
@@ -743,15 +746,20 @@
   $("user-inbox-link").addEventListener("click", () => closeUserMenu());
 
   async function boot() {
-    try {
-      const cfg = await api("/api/config");
-      if (!cfg || typeof cfg !== "object" || typeof cfg.devLogin !== "boolean") throw new Error("not the app server");
-      state.config = cfg;
-    } catch (_) {
+    if (STATIC_HOST) {
       // GitHub Pages / static hosting has no API. Keep the site usable and
       // hide the local preview sign-in so nobody can fake an owner session.
       state.staticSite = true;
       state.config = { oauth: false, devLogin: false };
+    } else {
+      try {
+        const cfg = await api("/api/config");
+        if (!cfg || typeof cfg !== "object" || typeof cfg.devLogin !== "boolean") throw new Error("not the app server");
+        state.config = cfg;
+      } catch (_) {
+        state.staticSite = true;
+        state.config = { oauth: false, devLogin: false };
+      }
     }
     try {
       if (state.staticSite) throw new Error("static");
