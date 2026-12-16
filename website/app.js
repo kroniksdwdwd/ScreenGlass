@@ -382,7 +382,7 @@
 
   /* -------------------------------------------------------------- release */
   const FALLBACK_HASH =
-    "4c9803a6cd26640336db1ccd733155af05cbaea3607cb8d22e62487d035ae4f2";
+    "3e451294a0449b5cdef0d308a3b3e7d41d62ef13e89a9fb3272afd432d420b45";
 
   function assetByName(assets, pattern) {
     return (assets || []).find((a) => pattern.test(a.name));

@@ -20,6 +20,18 @@ being taken.
 - **Linux and macOS are unchanged**: their preloaded windows stay as before (about 70 MB,
   which is expected there).
 
+## Memory in numbers (Windows 11 x64, installed 0.1.10 build)
+
+- **Tray after launch:** about 14 MB, zero WebView2 processes (0.1.9 kept two hidden
+  WebView2 windows alive: about 200 MB even when idle).
+- **Panel open:** WebView2 processes start and use roughly 360 MB working set in total
+  (about 190 MB private; the rest is shared Chromium pages) - only while the panel is
+  actually on screen.
+- **Panel closed:** all WebView2 processes exit, the tray process drops back to about
+  30 MB working set (about 6 MB private).
+- **Screenshot (overlay) open:** WebView2 runs again until the capture is finished; after
+  Esc the processes exit and the app stays in the tray at about 30 MB.
+
 ## Downloads
 
 - **macOS** - `arm64` and `x86_64` builds as `.dmg`, `.zip` and `Portable.tar.gz`

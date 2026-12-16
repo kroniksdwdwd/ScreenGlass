@@ -17,6 +17,11 @@ All notable changes to ScreenGlass are documented here. The format follows
   actually open. Linux and macOS keep their preloaded windows and are unchanged.
 - Closing the last on-demand window on Windows no longer exits the tray app; only
   Quit does.
+- Measured on the installed 0.1.10 build (Windows 11 x64): tray after launch about
+  14 MB with zero WebView2 processes (0.1.9: about 200 MB); after closing the panel
+  or overlay all WebView2 processes exit and the tray process is back to about 30 MB
+  working set (~6 MB private). The panel itself runs WebView2 only while it is open
+  (about 360 MB working set in total, ~190 MB private, only for that time).
 
 ## [0.1.9] - 2026-12-16
 
